@@ -70,6 +70,21 @@ def checkout(path, repo):
     git("rev-parse", "--verify", "HEAD^{commit}", **options)
 
 
+def dirty(path):
+    return bool(
+        git(
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--untracked-files=normal",
+            "--ignore-submodules=all",
+            cwd=path,
+            code="status_unavailable",
+            message="Review the checkout locally. Git status could not be read.",
+        )
+    )
+
+
 def clone(path, repo, branch):
     url = f"git@github.com:{repo}.git"
     options = []

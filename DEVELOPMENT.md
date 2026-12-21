@@ -12,4 +12,9 @@ Use `uv sync --locked` to build the entry point, then `uv run project --help`. T
 
 - #2 provides the manifest reader, shared output contract and `project list`. Discovery checks immediate directories only. A blocked definition produces exit 1 without hiding healthy neighbors. Six tests passed on Python 3.14, including a closed-loop archive symlink and deliberately malformed data.
 - #3 adds `init`. The same plan drives previews and exclusive writes. All 12 tests passed, including a concurrent destination and a replaced parent.
-- #4 adds `setup`. All 18 tests passed with Git restricted to local test remotes. New clones use the existing GitHub SSH setup. The CLI reserves each new directory exclusively. A failed clone may leave an empty or partial checkout. Inspect it before retrying. Setup never removes or replaces that directory. Next, check local health without contacting remotes.
+- #4 adds `setup`. All 18 tests passed with Git restricted to local test remotes. New clones use the existing GitHub SSH setup. The CLI reserves each new directory exclusively. A failed clone may leave an empty or partial checkout. Inspect it before retrying. Setup never removes or replaces that directory.
+- #5 adds `doctor`. All 22 tests passed, including index byte and timestamp preservation with the Git remote unavailable. Next, build and test a standalone installation.
+
+## Using doctor in a workspace audit
+
+Treat `optional_missing` as information and `local_edits` as a preservation warning. Investigate `missing_checkout`, `link_conflict`, `wrong_directory` and `wrong_origin` before proposing a repair. Invalid manifests, missing guides, unreadable Git state or inaccessible paths block a clean result. Read the severity and location of every finding. A local pass says nothing about delivery to another Mac, remote history or content inside submodules.

@@ -77,18 +77,21 @@ class Workspace:
         else:
             self.parents[path] = identity(path)
 
+    def check_parent(self):
+        if inspect(self.local / ".git") is not None:
+            raise Problem("git_parent", "Use a plain workspace parent outside Git.")
+        for name in ("output", "shared", "AGENTS.md"):
+            ensure_name(self.local, name)
+
+    def links(self):
+        return (("shared", str(self.shared)), ("AGENTS.md", "shared/AGENTS.md"))
+
     def layout(self, *, new=False):
         self.directory(self.local, new=new)
         if self.local in self.parents:
-            if inspect(self.local / ".git") is not None:
-                raise Problem("git_parent", "Use a plain workspace parent outside Git.")
-            for name in ("output", "shared", "AGENTS.md"):
-                ensure_name(self.local, name)
+            self.check_parent()
         self.directory(self.local / "output")
-        for name, target in (
-            ("shared", str(self.shared)),
-            ("AGENTS.md", "shared/AGENTS.md"),
-        ):
+        for name, target in self.links():
             self.path = self.local / name
             if inspect(self.path) is None:
                 self.action("link", self.path, target=target)
@@ -117,18 +120,21 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
             self.action("write", path)
         self.layout(new=True)
 
-    def definition(self):
+    def manifest(self):
         self.path = self.shared / "project.json"
-        project = load_project(self.shared)
+        return load_project(self.shared)
+
+    def guide(self):
         self.path = self.shared / "AGENTS.md"
+        identity(self.shared)
         if not read_file(self.path).strip():
             raise Problem(
                 "empty_guide", "Add workspace instructions to the shared guide."
             )
-        return project
 
     def setup(self, keys):
-        project = self.definition()
+        project = self.manifest()
+        self.guide()
         selected = set(keys)
         if selected.difference(project.repositories):
             raise Problem(

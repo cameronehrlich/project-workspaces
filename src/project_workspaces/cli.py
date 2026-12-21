@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from .doctor import doctor
 from .manifest import Problem, load_project, shared_root
 from .report import Report
 from .workspace import provision
@@ -18,24 +19,22 @@ class Parser(argparse.ArgumentParser):
 def parser():
     cli = Parser(prog="project", allow_abbrev=False)
     commands = cli.add_subparsers(dest="command", required=True)
-    listing = commands.add_parser(
-        "list", help="Show shared projects and local presence.", allow_abbrev=False
-    )
-    listing.add_argument("--json", action="store_true", help="Print one JSON object.")
     for name, help_text in (
+        ("list", "Show shared projects and local presence."),
         ("init", "Create a new project."),
         ("setup", "Create missing links and checkouts."),
+        ("doctor", "Check the local workspace without requesting remote state."),
     ):
         command = commands.add_parser(name, help=help_text, allow_abbrev=False)
-        command.add_argument("slug")
-        command.add_argument(
-            "--dry-run", action="store_true", help="Preview without writes."
-        )
-        command.add_argument(
-            "--json",
-            action="store_true",
-            help="Print one JSON object. Use --dry-run for a preview.",
-        )
+        if name != "list":
+            command.add_argument("slug")
+        json_help = "Print one JSON object."
+        if name in ("init", "setup"):
+            command.add_argument(
+                "--dry-run", action="store_true", help="Preview without writes."
+            )
+            json_help += " Use --dry-run for a preview."
+        command.add_argument("--json", action="store_true", help=json_help)
         if name == "setup":
             command.add_argument(
                 "--repo",
@@ -87,6 +86,8 @@ def main(argv=None):
         root = shared_root()
         if args.command == "list":
             discover(root, report)
+        elif args.command == "doctor":
+            doctor(root, args, report)
         else:
             provision(root, args, report)
     except Problem as error:
