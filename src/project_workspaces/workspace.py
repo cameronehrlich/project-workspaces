@@ -5,7 +5,8 @@ import os
 import stat
 from pathlib import Path
 
-from .manifest import Problem, check_slug, normalized
+from . import git
+from .manifest import Problem, check_slug, load_project, normalized, read_file
 
 
 def inspect(path):
@@ -41,6 +42,7 @@ class Workspace:
         self.path = None
         self.parents = {}
         self.contents = {}
+        self.changed = False
         if self.local.is_relative_to(root) or root.is_relative_to(self.local):
             raise Problem(
                 "overlap", "Keep the workspace separate from the shared root."
@@ -115,6 +117,45 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
             self.action("write", path)
         self.layout(new=True)
 
+    def definition(self):
+        self.path = self.shared / "project.json"
+        project = load_project(self.shared)
+        self.path = self.shared / "AGENTS.md"
+        if not read_file(self.path).strip():
+            raise Problem(
+                "empty_guide", "Add workspace instructions to the shared guide."
+            )
+        return project
+
+    def setup(self, keys):
+        project = self.definition()
+        selected = set(keys)
+        if selected.difference(project.repositories):
+            raise Problem(
+                "unknown_repo", "Choose a local repository key from project.json."
+            )
+        self.layout()
+        for key, repo in project.repositories.items():
+            self.path = self.local / key
+            if self.local in self.parents:
+                ensure_name(self.local, key)
+            if inspect(self.path) is not None:
+                identity(self.path)
+                git.checkout(self.path, repo.repo)
+                continue
+            status = "skipped" if repo.optional and key not in selected else "planned"
+            self.action("clone", self.path, status, repo=repo.repo, branch=repo.branch)
+        if self.report.dry_run and any(
+            a["kind"] == "clone" and a["status"] == "planned"
+            for a in self.report.actions
+        ):
+            self.report.find(
+                "unverified_remote",
+                "Remote access and branches have not been checked.",
+                self.slug,
+                severity="info",
+            )
+
     def apply(self, action):
         root = self.local.parent if action["root"] == "local" else self.shared.parent
         self.path = path = root / action["path"]
@@ -127,15 +168,20 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
                     "changed_parent", "A directory changed. Inspect it before retrying."
                 )
             ensure_name(fd, path.name)
-            if action["kind"] == "mkdir":
+            if action["kind"] in ("mkdir", "clone"):
                 os.mkdir(path.name, dir_fd=fd)
+                self.changed = True
                 self.parents[path] = identity(path)
+                if action["kind"] == "clone":
+                    git.clone(path, action["repo"], action["branch"])
             elif action["kind"] == "link":
                 os.symlink(action["target"], path.name, dir_fd=fd)
+                self.changed = True
             elif action["kind"] == "write":
                 file_fd = os.open(
                     path.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=fd
                 )
+                self.changed = True
                 with os.fdopen(file_fd, "w", encoding="utf-8") as stream:
                     stream.write(self.contents[path])
             else:
@@ -143,8 +189,11 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
         finally:
             os.close(fd)
 
-    def run(self):
-        self.init()
+    def run(self, args):
+        if args.command == "init":
+            self.init()
+        else:
+            self.setup(args.repo)
         if not self.report.dry_run:
             for action in self.report.actions:
                 if action["status"] != "planned":
@@ -155,14 +204,15 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
                     action["status"] = "failed"
                     raise
                 action["status"] = "done"
-        self.report.find(
-            "next_step",
-            "After initialization, edit shared/project.json and run project setup "
-            + self.slug
-            + ".",
-            self.slug,
-            severity="info",
-        )
+        if args.command == "init":
+            self.report.find(
+                "next_step",
+                "After initialization, edit shared/project.json and run project setup "
+                + self.slug
+                + ".",
+                self.slug,
+                severity="info",
+            )
 
 
 def provision(root, args, report):
@@ -171,7 +221,7 @@ def provision(root, args, report):
     report.projects.append(item)
     try:
         workspace = Workspace(root, args.slug, report)
-        workspace.run()
+        workspace.run(args)
         item["status"] = "planned" if report.dry_run else "ready"
     except (Problem, OSError) as error:
         path = workspace.path if workspace else None
@@ -184,11 +234,11 @@ def provision(root, args, report):
                 args.slug,
                 path.name if path else None,
             )
+        if workspace and workspace.changed:
+            item["status"] = "partial"
         for action in report.actions:
             if action["status"] == "planned":
                 action["status"] = "blocked"
-            elif action["status"] == "done":
-                item["status"] = "partial"
         if item["status"] == "partial":
             report.find(
                 "recovery",

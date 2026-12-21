@@ -22,14 +22,28 @@ def parser():
         "list", help="Show shared projects and local presence.", allow_abbrev=False
     )
     listing.add_argument("--json", action="store_true", help="Print one JSON object.")
-    init = commands.add_parser("init", help="Create a new project.", allow_abbrev=False)
-    init.add_argument("slug")
-    init.add_argument("--dry-run", action="store_true", help="Preview without writes.")
-    init.add_argument(
-        "--json",
-        action="store_true",
-        help="Print one JSON object. Use --dry-run for a preview.",
-    )
+    for name, help_text in (
+        ("init", "Create a new project."),
+        ("setup", "Create missing links and checkouts."),
+    ):
+        command = commands.add_parser(name, help=help_text, allow_abbrev=False)
+        command.add_argument("slug")
+        command.add_argument(
+            "--dry-run", action="store_true", help="Preview without writes."
+        )
+        command.add_argument(
+            "--json",
+            action="store_true",
+            help="Print one JSON object. Use --dry-run for a preview.",
+        )
+        if name == "setup":
+            command.add_argument(
+                "--repo",
+                action="append",
+                default=[],
+                metavar="KEY",
+                help="Also clone this optional repository. Repeat for more.",
+            )
     return cli
 
 
