@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .manifest import Problem, load_project, shared_root
 from .report import Report
+from .workspace import provision
 
 
 class Parser(argparse.ArgumentParser):
@@ -21,6 +22,14 @@ def parser():
         "list", help="Show shared projects and local presence.", allow_abbrev=False
     )
     listing.add_argument("--json", action="store_true", help="Print one JSON object.")
+    init = commands.add_parser("init", help="Create a new project.", allow_abbrev=False)
+    init.add_argument("slug")
+    init.add_argument("--dry-run", action="store_true", help="Preview without writes.")
+    init.add_argument(
+        "--json",
+        action="store_true",
+        help="Print one JSON object. Use --dry-run for a preview.",
+    )
     return cli
 
 
@@ -62,7 +71,10 @@ def main(argv=None):
     report = Report(args.command, getattr(args, "dry_run", False))
     try:
         root = shared_root()
-        discover(root, report)
+        if args.command == "list":
+            discover(root, report)
+        else:
+            provision(root, args, report)
     except Problem as error:
         report.find(error.code, str(error))
     except OSError:

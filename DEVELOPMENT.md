@@ -10,4 +10,5 @@ Use `uv sync --locked` to build the entry point, then `uv run project --help`. T
 
 ## Implementation notes
 
-- #2 provides the manifest reader, shared output contract and `project list`. Discovery checks immediate directories only. A blocked definition produces exit 1 without hiding healthy neighbors. Six tests passed on Python 3.14, including a closed-loop archive symlink and deliberately malformed data. Next, build init with a reusable plan.
+- #2 provides the manifest reader, shared output contract and `project list`. Discovery checks immediate directories only. A blocked definition produces exit 1 without hiding healthy neighbors. Six tests passed on Python 3.14, including a closed-loop archive symlink and deliberately malformed data.
+- #3 adds `init`. The same plan drives previews and exclusive writes. All 12 tests passed, including a concurrent destination and a replaced parent. Next, reuse the planner to set up missing checkouts.
