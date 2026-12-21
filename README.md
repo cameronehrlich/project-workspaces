@@ -60,8 +60,10 @@ Setup clones only missing repositories. It leaves existing branches and edits al
 
 ## Adopting an existing project
 
-Start with a [workspace audit](SPEC.md#7-workspace-skill). The optional companion skill will identify misplaced files and outdated references, propose a migration and verify approved repairs. A single-repository project uses the same layout. Documentation tied to code stays with its revision.
+Start with a [workspace audit](SPEC.md#7-workspace-skill). The optional companion skill identifies misplaced files and outdated references, proposes a migration and verifies approved repairs. A single-repository project uses the same layout. Documentation tied to code stays with its revision.
 
 ## Companion skill and validation
 
-The [companion skill](https://github.com/cameronehrlich/project-workspaces/issues/8) is a separate opt-in installation. The CLI works independently of Codex and any task tracker. The [two-Mac pilot](https://github.com/cameronehrlich/project-workspaces/issues/7) uses disposable data.
+The CLI works independently of Codex and any task tracker. To opt into the [companion skill](skills/project-workspaces/SKILL.md), copy the entire `skills/project-workspaces` directory from the reviewed revision into `$CODEX_HOME/skills/` (normally `~/.codex/skills/`). Review any existing directory before replacing it. In a fresh Codex session, ask `$project-workspaces` to audit a project. Review the proposed moves before authorizing repairs.
+
+The [two-Mac pilot](https://github.com/cameronehrlich/project-workspaces/issues/7) uses disposable data.
