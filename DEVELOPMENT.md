@@ -52,4 +52,13 @@ Both Macs installed the CLI and workspace skill from [a630fb1](https://github.co
 - **Documentation and routing.** Both machines resolved matching synthetic documents and a legacy idea pointer. We rehearsed editing separate code and private topics and restoring their contents. A duplicate issue, missing owner, incomplete checklist transfer and open dependency stayed visible. The blocked item remained open.
 - **Limits.** These were direct exercises of the instructions and offline prompt discovery. They did not run an autonomous agent or change a live tracker. Existing portfolio links were checked separately on the Studio.
 
-No real project has been migrated. The default shared root was deliberately left uncreated. Until it exists, `root_unavailable` is expected. Start with a read-only project audit. Keep the existing idea source until its replacement, links and readers have been verified on each intended machine. Review tracker changes separately.
+The disposable integration checks ended before the first real adoption. Until the provider root exists, `root_unavailable` is expected. Start with a read-only project audit. Keep the existing idea source until its replacement, links and readers have been verified on each intended machine. Review tracker changes separately.
+
+## First existing-project adoption
+
+An existing plain parent with a regular guide, output, a Git checkout and linked worktrees was adopted in place. A second Mac received the shared definition and cloned the default branch. Both Macs passed doctor and a second setup preview proposed no changes. A guide edit on the receiving Mac was verified independently at the source. The installed CLI required no changes.
+
+- **Revision check.** Some guide links initially worked only on the source Mac. Comparing the targets and headings with the revision a fresh clone would receive exposed unpublished documentation. That work was reconciled before setup.
+- **Two link bases.** A Markdown link can work from the actual document and fail through a compatibility path. Test both. Use workspace-relative instructions for destinations outside the shared tree if a portable relative link is impossible.
+- **Cloud delivery.** Directory entries arrived before some contents were available. Compare actual bytes for the approved transfer and allow time for the receiving side to settle. The archive check compared the file inventory, verified ZIP integrity and resolved the index to its members. Keep the original when a derived copy has been redacted.
+- **Regression coverage.** The new existing-parent test exercises refusal to replace a guide, explicit operator preparation, a links-only plan, local edits, a repeated preview and rollback after a later shared edit. The test uses isolated folders and a local Git fixture. It does not require access to cloud storage.

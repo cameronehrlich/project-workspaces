@@ -66,6 +66,15 @@ If setup stops, review the reported path and any completed steps. Resolve the co
 
 Start with a [workspace audit](SPEC.md#7-workspace-skill). `init` refuses an existing parent. Review the existing files, worktrees, links and readers before adopting the layout. The optional companion skill identifies misplaced files and outdated references, proposes a migration and verifies approved repairs. A single-repository project uses the same layout. Documentation tied to code stays with its revision.
 
+### When the parent already has an AGENTS.md
+
+1. Check which revision a fresh clone will receive. Test guide links and headings against that revision. A file on a local branch or an ignored link may exist on only one Mac.
+2. After approval, prepare the shared manifest and reviewed guide in the provider folder. Verify their contents on both Macs. Choose a unique local backup path outside the synced folder.
+3. A regular `AGENTS.md` at the workspace root will cause `link_conflict`. Setup preserves the file. For the approved switch, recheck the original, move it to the backup path and preview `project setup SLUG --dry-run --json`. Check every action. If all checkouts and `output/` already exist, expect just the missing links.
+4. Apply the reviewed plan. Verify the parent and real shared guide, then run `project doctor SLUG --json` and repeat the setup preview. Check for unexpected writes and test the same entry points on the second Mac.
+
+For rollback, verify the exact targets before removing only links created by this operation. Restore the previous local guide to an empty path. Keep all shared edits and checkouts intact. If another writer changed a target, stop and compare the versions.
+
 ## Companion skill and validation
 
 The CLI works independently of Codex and any task tracker. To opt into the [companion skill](skills/project-workspaces/SKILL.md), copy the entire `skills/project-workspaces` directory from the reviewed revision into `$CODEX_HOME/skills/` (normally `~/.codex/skills/`). Review any existing directory before replacing it. In a fresh Codex session, ask `$project-workspaces` to audit a project. Review the proposed moves before authorizing repairs.

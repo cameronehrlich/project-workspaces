@@ -15,6 +15,10 @@ Start with a read-only audit. Use the installed `project spec` for the exact lay
 4. Separate confirmed drift from judgment calls. Check for unique files in output, duplicate guides, stale references and mismatched origins. A missing optional clone or different working branch is normal. A clean doctor result does not certify document placement.
 5. Report the evidence, blocked checks and next safe action. Stop after the audit unless asked to plan or repair.
 
+For an existing project, check which guide targets would be present in a fresh clone. Compare referenced paths and anchors against the intended receiving revision where available. Identify ignored pointers and unpushed documentation separately. A local guide can pass every link check and still send the other Mac to a missing section.
+
+For large collections, compare only eligible downloaded material. Separate a nested repository's history, tracked edits, untracked originals and ignored files. Byte-identical assets can be required in several locales or dated records. Check their readers and purpose before recommending any deletion. Keep service exports, access codes and restricted records out of bulk transfers.
+
 ## Plan
 
 For each proposed change, record source, destination, owner, reason, affected readers, verification and rollback. Identify the authoritative copy. Preserve both sides of any unresolved conflict.
@@ -22,6 +26,7 @@ For each proposed change, record source, destination, owner, reason, affected re
 - Keep builds, fixtures and revision-dependent instructions inside the owning checkout. Durable approved documents and design sources belong in shared storage. Review unique output before treating it as regenerable. Keep service state, restricted material and secrets in their existing approved homes.
 - For a single-repo parent or nested tree, plan a plain parent and direct child checkouts. Map local keys to actual GitHub names. Leave tracked docs in place initially when appropriate. Inventory a private documentation repo's history before proposing any extraction. A local-only repo may remain an unmanaged child. Never invent a remote, retire a repository or discard history.
 - Check linked worktrees, compatibility symlinks and old automation paths. Plan updates to their consumers or report the dependency. For a new empty layout or an existing definition, use `project init SLUG --dry-run --json` or `project setup SLUG --dry-run --json` when appropriate. JSON alone allows writes. Init refuses an existing parent.
+- An existing regular parent guide blocks setup. Plan a verified local backup and a reversible switch to the reviewed shared guide. Recheck the original immediately before the switch. Verify both entry points and repeat the preview afterward. Rollback must preserve any intervening shared edits.
 - Keep the current Roadmap idea pointer until the replacement and every reader are verified. Hand off tracker decisions and conversation summaries to their owners. File placement grants no authority to change services, close tasks or publish work.
 
 ## Trace references
@@ -37,3 +42,5 @@ Verify script paths from their working directories and symlinks from their conta
 Apply only the approved plan. Immediately before each change, recheck source identity, concurrent edits and destination availability. Stop on unexpected drift. Preserve rollback material and Git metadata. Edit the real guide to keep its link intact. Verify durable copies before any approved removal. Never silently overwrite a conflict or delete originals as cleanup.
 
 Recheck destination contents, links, anchors, old-path matches and previously working readers. Repeat diagnostics and the scoped placement audit. Compare with the baseline, report intentional leftovers and explain what remains unverified on other machines. If a check fails, stop further moves and use only a safe, authorized rollback that preserves intervening work.
+
+For an approved transfer, compare an inventory of relative paths and content hashes on the receiving device. A placeholder or a matching file count alone cannot confirm delivery. Check new archives against their original files and resolve any index to actual members. Record differences such as redactions and links copied as files. Keep rollback copies separate from generated transfer scratch. Verify remaining live writers separately from historical snapshots.
