@@ -1,6 +1,6 @@
 # Project Workspaces v1
 
-**Draft for [owner review](https://github.com/cameronehrlich/project-workspaces/issues/1).** No implementation yet.
+**[Approved design](https://github.com/cameronehrlich/project-workspaces/issues/1)** · macOS · Python · uv
 
 Open the same project on either Mac. Git supplies the code, a shared folder carries project knowledge, and each Mac owns its working copies and disposable output. The CLI creates and checks the layout. A companion skill helps people adopt it and put misplaced files back where they belong.
 
@@ -25,9 +25,9 @@ Open the same project on either Mac. Git supplies the code, a shared folder carr
 └── archive/                              Optional, available on demand
 ```
 
-The parent is a plain local directory outside Git and cloud sync. Each Mac creates its own two links. The shared root defaults to **Projects in iCloud Drive**. Set `PROJECT_SHARED_ROOT` to an existing absolute directory to use another provider. If the root is unavailable, explain how to prepare it. Never silently substitute a local directory.
+The parent is a plain local directory outside Git and cloud sync. Each Mac creates a link named `shared` to its local copy of the shared folder and a relative link from `AGENTS.md` to `shared/AGENTS.md`. The shared root defaults to **Projects in iCloud Drive**. Set `PROJECT_SHARED_ROOT` to an existing absolute directory to use another provider. If the root is unavailable, explain how to prepare it. Never silently substitute a local directory.
 
-Use this layout even for one repository. A new project can start with just the two shared files. Local checkout names, display names and GitHub names can differ. Keep checkouts directly under the parent in v1.
+Use this layout even for one repository. A new project can start with just the two shared files. Local checkout names, display names and GitHub names can differ. Keep checkouts directly under the parent in v1. Reserved names apply only at that level. A repository can have its own `shared/` or `AGENTS.md`.
 
 ## 2. Where files belong
 
@@ -39,11 +39,11 @@ Use this layout even for one repository. A new project can start with just the t
 | Reproducible exports, test results and scratch files | Local `output/` |
 | Credentials, live databases, service state, restricted records and machine caches | Their existing Keychain, service or approved storage |
 
-Deleting all of `output/` should cost only the time to regenerate it. Existing folders may contain unique evidence. Review their contents before adopting this rule. Neither setup nor diagnosis deletes anything.
+Deleting all of `output/` should cost only the time to regenerate it. Existing folders may contain unique evidence. Review their contents before adopting this rule. The CLI never deletes existing project material.
 
 ## 3. The manifest
 
-One UTF-8 `project.json` per shared project folder. A string is enough for a required checkout on the remote default branch. Use the object form for exceptions.
+Keep one UTF-8 `project.json` per shared project folder. All four top-level fields are required. Edit this file to register repositories. Use a string for a required checkout on the remote default branch and an object for exceptions.
 
 ```json
 {
@@ -65,30 +65,43 @@ One UTF-8 `project.json` per shared project folder. A string is enough for a req
 ```
 
 - `version` is the integer 1. The `slug` matches the shared directory and uses lowercase ASCII letters, digits and single separating hyphens. `name` is a nonempty display name.
-- `repositories` maps a local folder name to a GitHub `owner/repo` string or an object with required `repo`, optional `branch` and `optional` fields. `optional` is a Boolean that defaults to false. An empty map is valid.
+- `repositories` maps a local directory name to a GitHub `owner/repo` string or an object. In an object, `repo` is required, `branch` is an optional Git branch name and `optional` is a Boolean that defaults to false. An empty map is valid.
 - `branch` selects the initial working branch for a **new clone only**. If omitted, use the remote default. Fail if the named remote branch is missing, even if a tag matches. Never change GitHub settings or switch an existing checkout.
-- Reject duplicate keys, unknown fields or versions, invalid types, unsafe Git arguments, URLs, credentials and executable instructions. Validate local names as single visible path components. Reject path escapes, case or Unicode collisions and reserved names (`shared`, `output`, `AGENTS.md`) at the workspace root. Names inside a repository are its own concern.
+- Reject duplicate keys, unknown fields or versions, invalid types, unsafe Git arguments, URLs, credentials and executable instructions. Validate local names as single visible path components. Reject path escapes, case or Unicode collisions and reserved names (`shared`, `output`, `AGENTS.md`) at the workspace root.
 
 ## 4. Command contract
 
 | Command | Behavior |
 | --- | --- |
-| `project list [--json]` | Discover immediate shared project folders and report local presence. Flag unavailable or invalid manifests individually. |
-| `project init <slug> [--dry-run]` | Create a new shared folder with a minimal manifest, name derived from the slug, empty repository map and starter guide. Create its local parent, links and output directory. Refuse existing project folders. |
-| `project setup <slug> [--repo <key>] [--dry-run]` | Provision missing local layout and required checkouts. Repeat `--repo` to include optional checkouts by their manifest keys. Reject unknown keys before writing. |
-| `project doctor <slug> [--json]` | Check manifest, links, guide readability, output directory, checkout identities and local Git state. Report missing optional checkouts as information, local edits as warnings and broken layout as errors. |
-| `project spec` | Print the bundled specification offline. |
+| `project list [--json]` | Discover projects one level below the shared root. Report local presence. Flag invalid or unavailable definitions individually and continue listing other projects. |
+| `project init <slug> [--dry-run] [--json]` | Create the shared folder, starter guide, empty repository map and the local layout. Derive the display name from the slug. Refuse an existing project folder on either side. |
+| `project setup <slug> [--repo <key>] [--dry-run] [--json]` | Read an existing shared manifest and guide. Create missing local directories, links and required checkouts. Leave shared files unchanged. |
+| `project doctor <slug> [--json]` | Check the manifest, both links, readable nonempty guide, local output directory, checkout identities and local Git state. A missing optional checkout is informational. Local edits are warnings. A broken layout is an error. |
+| `project spec` | Print this release’s bundled specification offline. |
 | `project --version` | Print the installed CLI version. |
 
-For the example above, `project setup paper-plane` provisions `app` and `api`. Later, `project setup paper-plane --repo website` adds the website. A subsequent ordinary setup leaves it alone.
+**Selection.** Setup always includes required repositories. Repeat `--repo` to add optional ones by local key. Deduplicate keys and reject unknown keys before writing. For example, `project setup paper-plane` creates `app` and `api`. A later `project setup paper-plane --repo website` adds the website. Ordinary setup then leaves all three in place.
 
-**Write behavior.** Init and setup execute by default. With `--dry-run`, run the same local checks and show intended paths, sources, branches, skips and blockers without writing or cloning. Mark remote checks as unverified. All other commands are read-only. A provider may download requested files when read.
+**Execution.** Init and setup write by default. Add `--dry-run` to perform the same local checks and preview destinations, sources, initial branches, skips and blockers without writing, cloning or contacting GitHub. Identify remote assumptions as unverified. A valid preview may include missing items the command would create. All other commands are read-only. The storage provider may download requested files on read.
 
-**Preservation.** Validate the plan before writing and recheck destinations at use. Confine writes to the intended roots. Refuse conflicting files, unexpected links, a Git checkout as the workspace parent, overlapping storage roots and wrong remotes. Recognize equivalent GitHub SSH and HTTPS origins. Preserve matching checkouts, branches, edits, extra directories and optional clones. Never remove a checkout dropped from a manifest. Repeating a successful setup makes no changes.
+**Preservation.** Validate the full local plan first. Recheck targets before each write and stay within the intended roots. Refuse conflicting files, unexpected symlinks, overlapping roots, a Git checkout as the parent and wrong origins. Recognize equivalent GitHub SSH and HTTPS identities. Preserve unrelated folders, edits, branches and previously cloned repositories, even if the manifest changes. Repeat setup on a complete workspace without changes.
 
-**Failures.** Report completed steps, blockers and safe next actions. Preserve partial work. Never overwrite a partial clone. Missing required inputs and failed operations return nonzero. A valid preview can show missing items that setup would create. Warnings alone succeed.
+**Recovery.** On failure, report completed work, the blocker and the next safe step. Leave partial work intact. Never overwrite a partial checkout. Once the shared definition is complete, use setup to finish a missing local layout. An incomplete shared definition requires review.
 
-**Machine-readable output.** With `--json`, write one JSON object to standard output, including on a diagnostic failure. Include `schema_version` (1), `command`, `projects` and `findings`. Use arrays for `projects` and `findings`. Each project has a `slug` and `status`. Each finding has a stable `code`, `severity` (`info`, `warning` or `error`), `message` and, when known, a `slug` and relative `path`. Keep progress off standard output. Omit credentials and raw file contents.
+### JSON and exit status
+
+`--json` changes output only. **Use both `--dry-run` and `--json` for a machine-readable preview.** Scripting and GUI clients should inspect structured fields rather than parse the human messages.
+
+Return one UTF-8 JSON object on stdout, including for failures of the four JSON-capable commands. Keep progress on stderr. Omit credentials, raw Git logs and file contents.
+
+| Field | Contract |
+| --- | --- |
+| `schema_version`, `command`, `dry_run` | Integer `1`, subcommand name and Boolean preview flag. This version describes the response independently of the manifest. |
+| `projects` | Array of projects with `slug` and `status`. List distinguishes `available` from locally `present`. Other commands report `planned` for a valid preview or `ready` for success. Use `blocked` for an error or `partial` if some changes were made before failure. |
+| `actions` | Ordered array for init and setup. Each entry identifies `kind` (`mkdir`, `write`, `link`, `clone`), `root` (`local` home or `shared` root), relative `path` and `status` (`planned`, `done`, `skipped`, `blocked`, `failed`). Include `target` for links and `repo` and requested `branch` for clones. A null branch means remote default. |
+| `findings` | Array of stable `code`, `severity` (`info`, `warning`, `error`) and `message` with affected `slug` and relative `path` when known. Include remediation for blockers. |
+
+Always emit all arrays, using `[]` when empty. List and doctor have no actions. A preview never reports completed writes. Unchanged paths may be omitted. Use `skipped` for unselected optional clones and `blocked` for actions prevented by an error. Exit **0** for success, warnings or a valid preview, **1** for a validation or operational failure, and **2** for invalid command usage.
 
 ## 5. Working on two Macs
 
@@ -99,15 +112,15 @@ For the example above, `project setup paper-plane` provisions `app` and `api`. L
 
 ## 6. Scope and acceptance
 
-Ship a standalone CLI installable from a pinned Git revision. Bundle this same document for offline use. Installation must work before the shared drive is available. Keep personal manifests outside the distribution.
+Implement `project` in Python with the standard library by default. Install it with `uv tool install` from a pinned Git commit, using existing Git credentials for a private repository. Bundle this exact `SPEC.md` for offline use. Installation, help, version and spec must work without a shared drive or a workspace checkout. Personal manifests stay outside the distribution.
 
-Validate on a disposable two-Mac workspace before adopting a real project. Test offline access, instruction discovery, a received edit, archive removal and restoration, optional and preferred-branch clones, both dry runs, JSON diagnostics, preservation of existing work, refusal of unsafe paths and a repeat run with no changes.
+Validate on a disposable two-Mac workspace before adopting a real project. Test offline access, instruction discovery, a received edit, removing and restoring a local archive download, optional and preferred-branch clones, JSON previews, actual changes and failures, preservation of existing work, refusal of unsafe paths and a repeat run with no changes.
 
 ## 7. Workspace skill
 
 The [v1 companion skill](https://github.com/cameronehrlich/project-workspaces/issues/8) is optional to install. The CLI works independently.
 
-1. **Audit** by default. Check the layout, instructions and relevant files. Distinguish verified drift from judgment calls.
+1. **Audit** by default. Check the layout, instructions and relevant files. For legacy projects without a manifest, inventory the existing paths before using CLI diagnostics. Distinguish verified drift from judgment calls.
 2. **Plan** migrations or repairs. Map each source to its destination, rationale, affected references, verification and rollback. Cover single-repo parents, nested layouts, inconsistent names, compatibility links, private docs repositories and local-only Git history.
 3. **Repair** only the approved scope. Recheck for concurrent work, preserve history, update affected links and local references, verify the files and rerun diagnostics. Report unresolved external dependencies. Never assume authority to publish, retire a repository or upload restricted material.
 

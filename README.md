@@ -1,10 +1,12 @@
 # Project Workspaces
 
-Open the same project on two Macs. Each Mac has its own Git checkouts and disposable output. A shared folder holds one project guide, the list of repositories and the files you want on both machines.
+Open the same project on two Macs. Each Mac keeps its own Git checkouts, branches and disposable output. Both read one project guide and share the documents and assets that matter across machines.
 
-**Design review in progress.** The CLI and companion skill are planned. There is nothing to install yet.
+**[v1 design approved](https://github.com/cameronehrlich/project-workspaces/issues/1)** · Python and uv · macOS
 
-[Read the v1 specification](SPEC.md) · [Review the design](https://github.com/cameronehrlich/project-workspaces/issues/1) · [Browse the milestone](https://github.com/cameronehrlich/project-workspaces/milestone/1)
+Implementation is next. The commands below illustrate the approved interface. There is no release to install yet.
+
+[Specification](SPEC.md) · [Example manifest](SPEC.md#3-the-manifest) · [Implementation milestone](https://github.com/cameronehrlich/project-workspaces/milestone/1)
 
 ## One folder to open
 
@@ -18,26 +20,33 @@ Open the same project on two Macs. Each Mac has its own Git checkouts and dispos
 └── output/
 ```
 
-The default shared root is **Projects in iCloud Drive**. Point `PROJECT_SHARED_ROOT` at another local folder to use a different storage provider. The provider handles sync. Each repository stays outside it.
+The default shared root is **Projects in iCloud Drive**. To use another provider, set `PROJECT_SHARED_ROOT` to an existing local directory. Git checkouts stay outside the synced folder. Keep active documents downloaded and leave archives on demand.
 
-The [example manifest](SPEC.md#3-the-manifest) puts the app on its GitHub default branch, starts the API on `development` and leaves the website optional. The proposed workflow on a second Mac looks like this.
+## Starting a project
+
+On the first Mac, preview the layout and then initialize it.
+
+```sh
+project init paper-plane --dry-run --json
+project init paper-plane
+```
+
+Edit `shared/project.json` to register repositories. In the [example](SPEC.md#3-the-manifest), the app uses its remote default branch, the API starts on `development` and the website is optional. Run setup after editing the manifest. On another Mac, start at setup once the definition and guide arrive.
 
 ```sh
 project list
-project setup paper-plane --dry-run
+project setup paper-plane --dry-run --json
 project setup paper-plane
 project setup paper-plane --repo website
 project doctor paper-plane --json
 ```
 
-Only missing checkouts are cloned. Working branches and local edits stay where they are. [Command behavior and safeguards](SPEC.md#4-command-contract)
+Setup clones only missing repositories. It leaves existing branches and edits alone. **`--json` changes the format. `--dry-run` prevents writes.** [Read the command contract](SPEC.md#4-command-contract) for failure handling, exit codes and JSON fields.
 
 ## Adopting an existing project
 
-Start with a [workspace audit](SPEC.md#7-workspace-skill). The companion skill will identify misplaced files and outdated references, propose a migration and verify approved repairs. A single-repository project uses the same layout. Existing documentation can stay in Git while you decide which materials belong in shared storage.
+Start with a [workspace audit](SPEC.md#7-workspace-skill). The optional companion skill will identify misplaced files and outdated references, propose a migration and verify approved repairs. A single-repository project uses the same layout. Documentation tied to code stays with its revision.
 
-## Development plan
+## Delivery plan
 
-Review [the open decisions](https://github.com/cameronehrlich/project-workspaces/issues/1) before implementation. Keep the CLI and its specification together. Bundle `SPEC.md` for offline use and support installation from a pinned Git revision.
-
-The first acceptance test uses a disposable workspace on two Macs. Personal project manifests, real migrations, credentials and machine configuration stay outside this repository.
+Build the Python CLI first, then verify a pinned Git installation with uv and test the companion skill. The [two-Mac pilot](https://github.com/cameronehrlich/project-workspaces/issues/7) uses disposable data. The CLI works independently of Codex and any task tracker. The installed `project spec` prints the specification shipped with its version.
