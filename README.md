@@ -37,6 +37,8 @@ Create the shared root in your storage provider before the first workspace comma
 
 The default shared root is **Projects in iCloud Drive**. To use another provider, set `PROJECT_SHARED_ROOT` to an existing local directory. Git checkouts stay outside the synced folder. Keep active documents downloaded and leave archives on demand.
 
+**Open the parent in Codex for project-wide work.** A session started inside a Git checkout can miss the parent guide. Keep revision-specific instructions in that checkout and explicitly ask for the parent guide when needed. Edit the real `shared/AGENTS.md` to preserve its link.
+
 ## Starting a project
 
 On the first Mac, preview the layout and then initialize it.
