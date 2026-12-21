@@ -2,11 +2,11 @@
 
 Open the same project on two Macs. Each Mac keeps its own Git checkouts, branches and disposable output. Both read one project guide and share the documents and assets that matter across machines.
 
-**[v1 design approved](https://github.com/cameronehrlich/project-workspaces/issues/1)** · Python and uv · macOS
+**[v1](https://github.com/cameronehrlich/project-workspaces/milestone/1)** · Python and uv · macOS
 
 The [two-Mac pilot](DEVELOPMENT.md#two-mac-pilot-7) passed with a disposable project in iCloud Drive. Both Macs stayed connected. We tested offline CLI behavior in isolation. Check that important edits arrived on the other Mac before switching devices.
 
-[Specification](SPEC.md) · [Example manifest](SPEC.md#3-the-manifest) · [Implementation milestone](https://github.com/cameronehrlich/project-workspaces/milestone/1)
+[Specification](SPEC.md) · [Example manifest](SPEC.md#3-the-manifest) · [Integration checks](DEVELOPMENT.md#workspace-integration-9)
 
 ## Install
 
@@ -64,7 +64,7 @@ If setup stops, review the reported path and any completed steps. Resolve the co
 
 ## Adopting an existing project
 
-Start with a [workspace audit](SPEC.md#7-workspace-skill). The optional companion skill identifies misplaced files and outdated references, proposes a migration and verifies approved repairs. A single-repository project uses the same layout. Documentation tied to code stays with its revision.
+Start with a [workspace audit](SPEC.md#7-workspace-skill). `init` refuses an existing parent. Review the existing files, worktrees, links and readers before adopting the layout. The optional companion skill identifies misplaced files and outdated references, proposes a migration and verifies approved repairs. A single-repository project uses the same layout. Documentation tied to code stays with its revision.
 
 ## Companion skill and validation
 
