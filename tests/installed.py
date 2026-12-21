@@ -68,4 +68,6 @@ def verify(binary, expected):
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        sys.exit("Run the installation checks with Python assertions enabled.")
     verify(Path(sys.argv[1]).absolute(), Path(sys.argv[2]).read_bytes())

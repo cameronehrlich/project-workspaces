@@ -34,15 +34,7 @@ class HandoffTests(GitWorkspace):
             preview = self.setup("--dry-run")
             self.assertEqual(list(second.iterdir()), [])
             result = self.setup()
-            self.assertEqual(
-                result["actions"],
-                [
-                    action | {"status": "done"}
-                    if action["status"] == "planned"
-                    else action
-                    for action in preview["actions"]
-                ],
-            )
+            self.assert_plan_applied(preview, result)
             self.assertEqual(git(b / "app", "branch", "--show-current"), "dev")
             self.assertEqual((b / "app/AGENTS.md").read_text(), "Sample guide")
             self.assertFalse((b / "output/first").exists())

@@ -10,10 +10,10 @@ The CLI is ready for isolated testing. Use a disposable project until the two-Ma
 
 ## Install
 
-Use Python 3.11 or newer, Git with existing access to this private repository, and uv. Replace `FULL_COMMIT_SHA` with a reviewed 40-character commit ID.
+Use one existing Python 3.11 or newer, Git with access to this private repository, and uv. Replace `FULL_COMMIT_SHA` with a reviewed 40-character commit ID. The command below prevents uv from downloading another interpreter. To choose a specific installation, add `--python "$(command -v python3.14)"` if that is your preferred interpreter.
 
 ```sh
-uv tool install "git+ssh://git@github.com/cameronehrlich/project-workspaces.git@FULL_COMMIT_SHA"
+uv tool install --no-python-downloads "git+ssh://git@github.com/cameronehrlich/project-workspaces.git@FULL_COMMIT_SHA"
 uv tool dir --bin
 project --version
 project spec
@@ -59,6 +59,8 @@ project doctor paper-plane --json
 ```
 
 Setup clones only missing repositories. It leaves existing branches and edits alone. **`--json` changes the format. `--dry-run` prevents writes.** [Read the command contract](SPEC.md#4-command-contract) for failure handling, exit codes and JSON fields.
+
+If setup stops, review the reported path and any completed steps. Resolve the conflict or correct the shared manifest, then preview setup again. Inspect a partial clone for local work before moving it aside. Setup never overwrites it.
 
 ## Adopting an existing project
 

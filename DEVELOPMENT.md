@@ -1,30 +1,37 @@
 # Development
 
-Use Python 3.11 or newer. The CLI has no runtime dependencies outside the standard library. From the checkout, run the offline suite with an existing interpreter.
+Use one installed Python 3.11 or newer and Git. The CLI has no third-party runtime dependencies. For routine development, use the newest supported interpreter already available. The minimum version is a compatibility floor. A local installation of every supported version is unnecessary.
+
+## Checks
+
+From the checkout, substitute your interpreter for `python3.14` if needed. These commands exercise the source directly and build the entry point with the same interpreter.
 
 ```sh
-PYTHONPATH=src python3 -m unittest discover -s tests
+PYTHONPATH=src python3.14 -m unittest discover -s tests
+uv sync --locked --no-python-downloads --python "$(command -v python3.14)"
+.venv/bin/project --help
 ```
 
-Use `uv sync --locked` to build the entry point, then `uv run project --help`. Tests use temporary homes and shared roots. Keep real project definitions and credentials out of fixtures.
+The first command works offline. Building may require fetching the build backend. After installing from a reviewed Git commit, verify the installed executable against the specification at that commit.
 
-## Implementation notes
+```sh
+python3.14 tests/installed.py "$(uv tool dir --bin)/project" SPEC.md
+```
 
-- #2 provides the manifest reader, shared output contract and `project list`. Discovery checks immediate directories only. A blocked definition produces exit 1 without hiding healthy neighbors. Six tests passed on Python 3.14, including a closed-loop archive symlink and deliberately malformed data.
-- #3 adds `init`. The same plan drives previews and exclusive writes. All 12 tests passed, including a concurrent destination and a replaced parent.
-- #4 adds `setup`. All 18 tests passed with Git restricted to local test remotes. New clones use the existing GitHub SSH setup. The CLI reserves each new directory exclusively. A failed clone may leave an empty or partial checkout. Inspect it before retrying. Setup never removes or replaces that directory.
-- #5 adds `doctor`. All 22 tests passed, including index byte and timestamp preservation with the Git remote unavailable.
-- #6 packages the CLI with the exact spec. The isolated wheel and pinned Git install at `8dab099` passed `python3 tests/installed.py /absolute/path/to/project SPEC.md` outside the source directory. The installed test runs without Git transport, starts with a missing shared root and uses a temporary home.
-- #8 adds the opt-in skill. Its structure passed the skill validator. A manual exercise used the installed CLI and synthetic data. The audit preserved files, recognized a stale index and found an inbound link that resolved outside the workspace. Repair moved a source and target, preserved a different file with the same name, updated the link, anchors, guide and symlink, and preserved an unmanaged Git checkout. Rollback restored the initial contents and link. The second repair and audit passed. This exercised the instructions directly. Fresh-session discovery belongs to the two-Mac pilot in #7.
+The installation check uses an empty working directory, no source imports, no Git transport and a temporary home. It starts without a shared root, compares the exact bundled spec, checks previews against actual changes and exercises error exits.
 
-## Using doctor in a workspace audit
+## Review against the approved spec
 
-Treat `optional_missing` as information and `local_edits` as a preservation warning. Investigate `missing_checkout`, `link_conflict`, `wrong_directory` and `wrong_origin` before proposing a repair. Invalid manifests, missing guides, unreadable Git state or inaccessible paths block a clean result. Read the severity and location of every finding. A local pass says nothing about delivery to another Mac, remote history or content inside submodules.
+- **Discovery and reporting (#2)**. Invalid definitions and local path conflicts block individual entries. Other projects remain visible. A missing shared root retains the requested slug in failure reports.
+- **Initialization and setup (#3, #4)**. Preview and execution use the same local plan. Check permissions before starting, then verify directories at write time. Setup checks the two active files for changes while working. Another machine can still edit the same files. Explicit remote branches are checked before reserving the new checkout. If a clone itself fails, inspect the partial directory before retrying. The CLI will never replace it.
+- **Diagnostics (#5)**. Review all findings. `optional_missing` is informational. `local_edits` warns about work to preserve. Check `wrong_origin`, `missing_checkout`, `link_conflict` and `wrong_directory` before suggesting repairs. A clean result covers local top-level checkouts. Remote history, submodule contents and delivery to another device remain separate questions.
+- **Packaging (#6)**. The earlier 23-test suite passed on Python 3.11 through 3.14. The revised 36-test suite, expanded lint checks, wheel installation and offline checks passed on Python 3.14.11. The Git fixtures used local file transport only. A run with an unrelated Git index and configuration preserved both.
+- **Skill (#8)**. Validation and an isolated manual repair exercise passed. The audit preserved files, spotted a stale index and located an inbound link that resolved outside the workspace. The repair preserved both same-named files and an unmanaged checkout. Rollback restored the initial contents and symlink. The second repair and audit passed.
 
-## Pilot status (#7)
+## Before adoption
 
-The local rehearsal passed 23 tests on Python 3.11, 3.13 and 3.14 with Git 2.54. The two temporary homes in `tests/test_handoff.py` share one local directory. They see a guide edit through both links and keep separate branches, local modifications, output and optional clones. Only the local file transport is allowed for these Git fixtures.
+The physical two-Mac pilot (#7) is on hold. The test in `tests/test_handoff.py` uses two temporary homes and one local shared directory. It checks links, independent branches, local edits, output and optional clones. It cannot verify cloud behavior.
 
-Codex CLI 0.179.0-alpha.5.1 rendered prompts locally with `codex debug prompt-input`, separate marker strings and a temporary skill directory. The parent prompt included the linked guide. The checkout prompt included its own guide and omitted the parent. The companion skill appeared in both inventories. No model invocation was needed.
+Codex CLI 0.179.0-alpha.5.1 rendered prompts locally with `codex debug prompt-input` and separate guide markers. The parent session included its linked guide. A session opened inside a nested Git checkout included its own guide and omitted the parent. Both listed the opt-in skill.
 
-Still pending on two physical Macs with a disposable cloud root and independent homes. Confirm actual delivery of the definition and edited guide before testing each consumer, compare preview and execution on both, test offline editing and reconnect, remove and restore one archive download, verify prompts and rehearse the skill. Record permission prompts and any gaps. Keep #7 open until those results are available. Defer #9 and real project adoption.
+When approved, run #7 with a disposable shared root and separate temporary homes. Verify actual delivery, offline editing and reconnect, archive eviction and restoration, instruction discovery and the skill on both Macs. Record any prompts and gaps. Keep #9 and real project adoption deferred until the pilot is complete.

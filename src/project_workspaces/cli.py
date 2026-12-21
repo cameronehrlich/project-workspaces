@@ -1,6 +1,7 @@
 """Command-line interface for project workspaces."""
 
 import argparse
+import stat
 import sys
 import tomllib
 from importlib.metadata import PackageNotFoundError, version
@@ -9,7 +10,7 @@ from pathlib import Path
 from .doctor import doctor
 from .manifest import Problem, load_project, shared_root
 from .report import Report
-from .workspace import provision
+from .workspace import inspect, provision
 
 
 class Parser(argparse.ArgumentParser):
@@ -67,19 +68,18 @@ def discover(root, report):
         if folder.name.startswith("."):
             continue
         try:
-            if not folder.is_symlink() and not folder.is_dir():
+            if stat.S_ISREG(folder.lstat().st_mode):
                 continue
             project = load_project(folder)
-            local = Path.home() / project.slug
-            status = (
-                "present" if not local.is_symlink() and local.is_dir() else "available"
-            )
+            local = inspect(Path.home() / project.slug)
+            if local and not stat.S_ISDIR(local.st_mode):
+                raise Problem(
+                    "wrong_directory", "Review the conflicting local file or link."
+                )
+            status = "present" if local else "available"
         except (Problem, OSError) as error:
             status = "blocked"
-            if isinstance(error, Problem):
-                report.find(error.code, str(error), folder.name)
-            else:
-                report.find("unavailable", "Check access to the project.", folder.name)
+            report.error(error, folder.name)
         report.projects.append({"slug": folder.name, "status": status})
 
 
@@ -112,12 +112,11 @@ def main(argv=None):
             doctor(root, args, report)
         else:
             provision(root, args, report)
-    except Problem as error:
-        report.find(error.code, str(error))
-    except OSError:
-        report.find(
-            "unavailable", "Check local filesystem permissions and availability."
-        )
+    except (Problem, OSError) as error:
+        slug = getattr(args, "slug", None)
+        if slug and not report.projects:
+            report.projects.append({"slug": slug, "status": "blocked"})
+        report.error(error, slug)
     report.show(args.json)
     return int(report.failed)
 

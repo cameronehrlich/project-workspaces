@@ -19,6 +19,8 @@ def git(*args, cwd, code, message):
     ):
         env.pop(key, None)
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1")
+    if args[0] not in ("ls-remote", "clone"):
+        env["GIT_ALLOW_PROTOCOL"] = ""
     try:
         result = subprocess.run(
             [
@@ -85,28 +87,33 @@ def dirty(path):
     )
 
 
+def require_branch(parent, repo, branch):
+    # ls-remote patterns can match suffixes. Require the exact branch, never a tag.
+    ref = "refs/heads/" + branch
+    message = "Check the requested branch and Git access before retrying."
+    refs = git(
+        "ls-remote",
+        "--exit-code",
+        "--heads",
+        "--",
+        f"git@github.com:{repo}.git",
+        ref,
+        cwd=parent,
+        code="branch_unavailable",
+        message=message,
+    )
+    if not any(line.endswith(b"\t" + ref.encode()) for line in refs.splitlines()):
+        raise Problem("branch_unavailable", message)
+
+
 def clone(path, repo, branch):
-    url = f"git@github.com:{repo}.git"
-    options = []
-    if branch:
-        git(
-            "ls-remote",
-            "--exit-code",
-            "--heads",
-            "--",
-            url,
-            "refs/heads/" + branch,
-            cwd=path,
-            code="branch_unavailable",
-            message="Check the remote branch and Git access. Review the reserved directory.",
-        )
-        options = ["--branch", branch]
+    options = ["--branch", branch] if branch else []
     git(
         "clone",
         "--no-recurse-submodules",
         *options,
         "--",
-        url,
+        f"git@github.com:{repo}.git",
         ".",
         cwd=path,
         code="clone_failed",

@@ -13,6 +13,17 @@ class Report:
     actions: list[dict] = field(default_factory=list)
     findings: list[dict] = field(default_factory=list)
 
+    def error(self, error, slug=None, path=None):
+        if isinstance(error, OSError):
+            self.find(
+                "filesystem_error",
+                "Check filesystem access and any changed paths.",
+                slug,
+                path,
+            )
+        else:
+            self.find(error.code, str(error), slug, path)
+
     def find(self, code, message, slug=None, path=None, severity="error"):
         finding = {"code": code, "severity": severity, "message": message}
         if slug:

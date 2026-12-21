@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import stat
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -140,15 +141,21 @@ def parse_manifest(text, slug):
 
 
 def read_file(path):
+    def open_local(name, flags):
+        return os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+
     try:
-        if not path.is_symlink() and path.is_file():
-            return path.read_text(encoding="utf-8")
+        # Refuse a last-minute symlink swap or a named pipe in place of a file.
+        with open(path, encoding="utf-8", opener=open_local) as stream:
+            if stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                return stream.read()
     except (OSError, UnicodeError):
         pass
     raise Problem("file_unavailable", f"Make {path.name} a readable local UTF-8 file.")
 
 
 def load_project(folder):
+    check_slug(folder.name)
     if folder.is_symlink() or not folder.is_dir():
         raise Problem(
             "invalid_folder", "Check the shared project directory and its availability."

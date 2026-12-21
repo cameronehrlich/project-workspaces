@@ -5,7 +5,7 @@ from pathlib import Path
 
 from support import Workspace, definition
 
-from project_workspaces.manifest import Problem, parse_manifest
+from project_workspaces.manifest import Problem, parse_manifest, read_file
 
 
 class ManifestTests(unittest.TestCase):
@@ -91,6 +91,42 @@ class ManifestTests(unittest.TestCase):
 
 
 class DiscoveryTests(Workspace):
+    def test_definition_must_be_a_regular_file(self):
+        self.define()
+        manifest = self.shared / "project.json"
+        manifest.rename(self.shared / "saved")
+        manifest.symlink_to("saved")
+        self.invoke("list", "--json", status=1)
+        manifest.unlink()
+        os.mkfifo(manifest)
+        self.invoke("list", "--json", status=1)
+        before = len(os.listdir("/dev/fd"))
+        for _ in range(4):
+            with self.assertRaises(Problem):
+                read_file(self.shared)
+        self.assertEqual(len(os.listdir("/dev/fd")), before)
+
+    def test_local_file_or_dangling_link_blocks_setup(self):
+        self.define()
+        self.local.write_text("unique")
+        result = self.invoke("list", "--json", status=1)
+        self.assertEqual(result["projects"], [{"slug": "demo", "status": "blocked"}])
+        self.assertEqual(self.local.read_text(), "unique")
+        self.local.rename(self.home / "kept")
+        self.local.symlink_to("missing")
+        self.invoke("list", "--json", status=1)
+        self.assertTrue(self.local.is_symlink())
+
+    def test_root_error_keeps_the_requested_project(self):
+        os.environ["PROJECT_SHARED_ROOT"] = "relative"
+        for command in ("init", "setup", "doctor"):
+            with self.subTest(command=command):
+                data = self.invoke(command, "demo", "--json", status=1)
+                self.assertEqual(
+                    data["projects"], [{"slug": "demo", "status": "blocked"}]
+                )
+                self.assertEqual(data["findings"][0]["slug"], "demo")
+
     def test_mixed_and_archive(self):
         self.define({"app": "a/b"})
         (self.shared / "archive").symlink_to("archive")

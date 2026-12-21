@@ -16,14 +16,16 @@ def git(path, *args):
 class GitWorkspace(Workspace):
     def setUp(self):
         super().setUp()
-        self.enterContext(
-            patch.dict(
-                os.environ,
-                GIT_ALLOW_PROTOCOL="file",
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=str(self.home / ".gitconfig"),
-                GIT_CONFIG_COUNT="0",
-            )
+        # Never let a caller's Git hook or index redirect fixture writes.
+        clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.enterContext(patch.dict(os.environ, clean, clear=True))
+        os.environ.update(
+            GIT_ALLOW_PROTOCOL="file",
+            GIT_CONFIG_NOSYSTEM="1",
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_COUNT="1",
+            GIT_CONFIG_KEY_0=f"url.{self.home.as_uri()}/.insteadOf",
+            GIT_CONFIG_VALUE_0="git@github.com:example/",
         )
         self.source = self.home / "sample.git"
         self.source.mkdir()
@@ -42,13 +44,6 @@ class GitWorkspace(Workspace):
         )
         git(self.source, "branch", "dev")
         git(self.source, "tag", "tag-only")
-        git(
-            self.home,
-            "config",
-            "--global",
-            f"url.{self.home.as_uri()}/.insteadOf",
-            "git@github.com:example/",
-        )
         self.app = self.local / "app"
 
     def setup(self, *args, status=0):

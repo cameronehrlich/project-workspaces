@@ -8,6 +8,21 @@ from project_workspaces import workspace
 
 
 class InitTests(Workspace):
+    def test_unwritable_destination_blocks_the_entire_plan(self):
+        original = os.access
+
+        def check(path, mode, **options):
+            if path == self.home and mode & os.W_OK:
+                return False
+            return original(path, mode, **options)
+
+        with patch("os.access", side_effect=check):
+            for flags in (("--dry-run",), ()):
+                result = self.invoke("init", "demo", "--json", *flags, status=1)
+                self.assertEqual(result["findings"][0]["code"], "unwritable")
+                self.assertFalse(self.shared.exists())
+                self.assertFalse(self.local.exists())
+
     def test_json(self):
         preview = self.invoke("init", "demo", "--dry-run", "--json")
         self.assertFalse(self.local.exists())
@@ -16,9 +31,7 @@ class InitTests(Workspace):
         self.assertEqual(preview["projects"][0]["status"], "planned")
         self.assertTrue(all(a["status"] == "planned" for a in preview["actions"]))
         result = self.invoke("init", "demo", "--json")
-        self.assertEqual(
-            result["actions"], [a | {"status": "done"} for a in preview["actions"]]
-        )
+        self.assert_plan_applied(preview, result)
         self.assertEqual(result["projects"][0]["status"], "ready")
         self.assertTrue((self.local / "output").is_dir())
         self.assertEqual(os.readlink(self.local / "AGENTS.md"), "shared/AGENTS.md")

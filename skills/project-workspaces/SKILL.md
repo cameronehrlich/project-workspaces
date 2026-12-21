@@ -26,7 +26,7 @@ For each proposed change, record source, destination, owner, reason, affected re
 
 ## Trace references
 
-Search scoped source, guides, sibling repositories and known consumers for old names and paths with `rg -n -F -- 'old/path' <reviewed-paths>` or equivalent. Check relevant hidden and ignored instructions separately. Avoid following directory links blindly. Graphify is optional. Check index freshness and verify every candidate against current files. Build an index only during an authorized run and keep it under disposable local `output/`.
+Search reviewed source, guides and known consumers by filename first with `rg -l -F -- 'old/path' <reviewed-paths>` or equivalent. Inspect the matching references in safe files. Check relevant hidden and ignored instructions separately. Avoid following directory links blindly. Graphify is optional. Check index freshness and verify every candidate against current files. Build an index only during an authorized run and keep it under disposable local `output/`.
 
 Resolve each relative link against the **old referring file**. Map the referring file and target separately, then calculate the path from the **new referring directory**. Include unchanged inbound links. Preserve URL encoding, fragments and queries. Check anchors and target identity, since a valid path can lead to a different file with the same name. Leave historical examples alone.
 

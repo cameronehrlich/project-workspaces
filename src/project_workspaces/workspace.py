@@ -27,9 +27,23 @@ def identity(path):
 
 
 def ensure_name(parent, name):
+    key = normalized(name)
     for existing in os.listdir(parent):
-        if existing != name and normalized(existing) == normalized(name):
+        if existing != name and normalized(existing) == key:
             raise Problem("name_collision", "Review a case or Unicode naming conflict.")
+
+
+def check_link(path, target):
+    if not path.is_symlink() or os.readlink(path) != target:
+        raise Problem("link_conflict", "Review the workspace link and its destination.")
+
+
+def has_checkout(path, repo):
+    if inspect(path) is None:
+        return False
+    identity(path)
+    git.checkout(path, repo.repo)
+    return True
 
 
 class Workspace:
@@ -42,18 +56,28 @@ class Workspace:
         self.path = None
         self.parents = {}
         self.contents = {}
+        self.definition = None
         self.changed = False
         if self.local.is_relative_to(root) or root.is_relative_to(self.local):
             raise Problem(
                 "overlap", "Keep the workspace separate from the shared root."
             )
-        if inspect(self.local.parent / ".git") is not None:
+        if any(inspect(parent / ".git") is not None for parent in self.local.parents):
             raise Problem("git_parent", "Keep workspaces outside a Git checkout.")
         for folder in (self.shared, self.local):
             self.parents[folder.parent] = identity(folder.parent)
             ensure_name(folder.parent, slug)
 
     def action(self, kind, path, status="planned", **fields):
+        if (
+            status == "planned"
+            and path.parent in self.parents
+            and not os.access(path.parent, os.W_OK | os.X_OK)
+        ):
+            self.path = path
+            raise Problem(
+                "unwritable", "Check write access to the containing directory."
+            )
         shared = path.is_relative_to(self.shared)
         root = self.shared.parent if shared else self.local.parent
         self.report.actions.append(
@@ -95,10 +119,8 @@ class Workspace:
             self.path = self.local / name
             if inspect(self.path) is None:
                 self.action("link", self.path, target=target)
-            elif not self.path.is_symlink() or os.readlink(self.path) != target:
-                raise Problem(
-                    "link_conflict", "Review the existing path before creating a link."
-                )
+            else:
+                check_link(self.path, target)
 
     def init(self):
         self.directory(self.shared, new=True)
@@ -132,22 +154,33 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
                 "empty_guide", "Add workspace instructions to the shared guide."
             )
 
+    def definition_state(self):
+        # Check the two active files only. Cloud providers may replace either
+        # one while a clone is in progress.
+        def stamp(name):
+            info = inspect(self.shared / name)
+            if info is not None:
+                return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+        return stamp("project.json"), stamp("AGENTS.md")
+
     def setup(self, keys):
+        self.path = self.shared
+        self.parents[self.shared] = identity(self.shared)
+        self.definition = self.definition_state()
         project = self.manifest()
-        self.guide()
         selected = set(keys)
         if selected.difference(project.repositories):
             raise Problem(
                 "unknown_repo", "Choose a local repository key from project.json."
             )
+        self.guide()
         self.layout()
         for key, repo in project.repositories.items():
             self.path = self.local / key
             if self.local in self.parents:
                 ensure_name(self.local, key)
-            if inspect(self.path) is not None:
-                identity(self.path)
-                git.checkout(self.path, repo.repo)
+            if has_checkout(self.path, repo):
                 continue
             status = "skipped" if repo.optional and key not in selected else "planned"
             self.action("clone", self.path, status, repo=repo.repo, branch=repo.branch)
@@ -162,9 +195,33 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
                 severity="info",
             )
 
+    def check_definition(self):
+        if (
+            self.shared in self.parents
+            and identity(self.shared) != self.parents[self.shared]
+        ):
+            raise Problem(
+                "changed_parent",
+                "The shared folder changed. Review it before retrying.",
+            )
+        if self.definition is not None and self.definition_state() != self.definition:
+            self.path = self.shared
+            raise Problem(
+                "changed_definition",
+                "Shared files changed. Review the definition and run setup again.",
+            )
+
     def apply(self, action):
         root = self.local.parent if action["root"] == "local" else self.shared.parent
         self.path = path = root / action["path"]
+        self.check_definition()
+        if action["kind"] == "clone" and action["branch"]:
+            if identity(path.parent) != self.parents[path.parent]:
+                raise Problem(
+                    "changed_parent", "Review the changed directory before retrying."
+                )
+            git.require_branch(path.parent, action["repo"], action["branch"])
+            self.check_definition()
         # Anchor exclusive operations to the directory checked during preflight.
         fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
@@ -210,6 +267,7 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
                     action["status"] = "failed"
                     raise
                 action["status"] = "done"
+        self.check_definition()
         if args.command == "init":
             self.report.find(
                 "next_step",
@@ -230,22 +288,18 @@ def provision(root, args, report):
         workspace.run(args)
         item["status"] = "planned" if report.dry_run else "ready"
     except (Problem, OSError) as error:
-        path = workspace.path if workspace else None
-        if isinstance(error, Problem):
-            report.find(error.code, str(error), args.slug, path.name if path else None)
-        else:
-            report.find(
-                "filesystem_error",
-                "Check permissions and any newly created paths before retrying.",
-                args.slug,
-                path.name if path else None,
-            )
-        if workspace and workspace.changed:
-            item["status"] = "partial"
+        path = None
+        if workspace and workspace.path:
+            if workspace.path.is_relative_to(workspace.shared):
+                path = Path("shared") / workspace.path.relative_to(workspace.shared)
+            else:
+                path = workspace.path.relative_to(workspace.local)
+        report.error(error, args.slug, path)
         for action in report.actions:
             if action["status"] == "planned":
                 action["status"] = "blocked"
-        if item["status"] == "partial":
+        if workspace and workspace.changed:
+            item["status"] = "partial"
             report.find(
                 "recovery",
                 "Review partial files. Once the shared definition is complete, "

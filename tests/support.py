@@ -40,6 +40,17 @@ class Workspace(unittest.TestCase):
         (self.shared / "project.json").write_text(definition(repos))
         (self.shared / "AGENTS.md").write_text("Guide")
 
+    def assert_plan_applied(self, preview, result):
+        self.assertTrue(preview["dry_run"])
+        self.assertFalse(result["dry_run"])
+        self.assertEqual(
+            result["actions"],
+            [
+                action | {"status": "done"} if action["status"] == "planned" else action
+                for action in preview["actions"]
+            ],
+        )
+
     def invoke(self, *args, status=0):
         stream = io.StringIO()
         with redirect_stdout(stream):
