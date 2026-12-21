@@ -4,7 +4,7 @@ Open the same project on two Macs. Each Mac keeps its own Git checkouts, branche
 
 **[v1 design approved](https://github.com/cameronehrlich/project-workspaces/issues/1)** · Python and uv · macOS
 
-The CLI is ready for isolated testing. Use a disposable project until the two-Mac pilot is complete. See [development](DEVELOPMENT.md) for current coverage and tests.
+The [two-Mac pilot](DEVELOPMENT.md#two-mac-pilot-7) passed with a disposable project in iCloud Drive. Both Macs stayed connected. We tested offline CLI behavior in isolation. Check that important edits arrived on the other Mac before switching devices.
 
 [Specification](SPEC.md) · [Example manifest](SPEC.md#3-the-manifest) · [Implementation milestone](https://github.com/cameronehrlich/project-workspaces/milestone/1)
 
@@ -70,4 +70,4 @@ Start with a [workspace audit](SPEC.md#7-workspace-skill). The optional companio
 
 The CLI works independently of Codex and any task tracker. To opt into the [companion skill](skills/project-workspaces/SKILL.md), copy the entire `skills/project-workspaces` directory from the reviewed revision into `$CODEX_HOME/skills/` (normally `~/.codex/skills/`). Review any existing directory before replacing it. In a fresh Codex session, ask `$project-workspaces` to audit a project. Review the proposed moves before authorizing repairs.
 
-The [two-Mac pilot](https://github.com/cameronehrlich/project-workspaces/issues/7) uses disposable data.
+Read the [pilot results](DEVELOPMENT.md#two-mac-pilot-7) for the tested setup, findings and limits.

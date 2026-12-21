@@ -28,10 +28,17 @@ The installation check uses an empty working directory, no source imports, no Gi
 - **Packaging (#6)**. The earlier 23-test suite passed on Python 3.11 through 3.14. The revised 36-test suite, expanded lint checks, wheel installation and offline checks passed on Python 3.14.11. The Git fixtures used local file transport only. A run with an unrelated Git index and configuration preserved both.
 - **Skill (#8)**. Validation and an isolated manual repair exercise passed. The audit preserved files, spotted a stale index and located an inbound link that resolved outside the workspace. The repair preserved both same-named files and an unmanaged checkout. Rollback restored the initial contents and symlink. The second repair and audit passed.
 
-## Before adoption
+## Two-Mac pilot (#7)
 
-The physical two-Mac pilot (#7) is on hold. The test in `tests/test_handoff.py` uses two temporary homes and one local shared directory. It checks links, independent branches, local edits, output and optional clones. It cannot verify cloud behavior.
+**Passed for the approved scope.** Both Macs used identical wheels from [a473090](https://github.com/cameronehrlich/project-workspaces/commit/a473090d5c6b269ee571dedc3ef18bca684467d9) and the matching skill. Separate temporary homes pointed to a disposable iCloud Drive folder through `PROJECT_SHARED_ROOT`. Git 2.54 used only local fictional repositories. No new Python, account, permanent tool installation or settings change was needed. No interactive macOS permission prompts were observed.
 
-Codex CLI 0.179.0-alpha.5.1 rendered prompts locally with `codex debug prompt-input` and separate guide markers. The parent session included its linked guide. A session opened inside a nested Git checkout included its own guide and omitted the parent. Both listed the opt-in skill.
+| Machine | macOS | Python | uv |
+| --- | --- | --- | --- |
+| MacBook Pro | 27.3 | 3.14.11 | 0.14.0 |
+| Mac Studio | 27.2.1 | 3.14.8 | 0.9.21 |
 
-When approved, run #7 with a disposable shared root and separate temporary homes. Verify actual delivery, offline editing and reconnect, archive eviction and restoration, instruction discovery and the skill on both Macs. Record any prompts and gaps. Keep #9 and real project adoption deferred until the pilot is complete.
+- **Provisioning.** The Studio received matching manifest, guide and archive bytes before setup. JSON previews made no workspace changes and matched execution. All four commands, exit codes 0, 1 and 2, a conflicting file and repeat runs behaved as specified. Both machines started on the requested branch and retained independent branches, edits and output. Only the Studio added the optional checkout.
+- **Cloud delivery.** Both guide edits arrived through iCloud in sequence. Both links survived. The MacBook evicted one confirmed uploaded archive file. It stayed undownloaded during discovery, diagnostics and setup previews. The Studio retained its original and the restored MacBook copy matched byte for byte.
+- **Offline scope.** Both machines stayed online by request. A per-process sandbox denied network access on each Mac. Local diagnostics worked. With all Git transports blocked, a missing checkout failed safely. Enabling only file transport allowed a clean retry. Edits were staged in isolated copies outside iCloud and their deltas replayed against verified originals. Automatic iCloud queuing and reconciliation after a real outage remain untested.
+- **Discovery and repair.** Codex CLI 0.179.0-alpha.5.1 rendered prompts locally. Only the parent prompt included the shared guide. Nested sessions read checkout guidance. Both listed the skill. On each Mac the skill instructions were exercised directly. A read-only audit found a misplaced memo and broken reference. Repair, rollback and second repair preserved independent work. All nine final shared files matched across machines.
+- **Cleanup and next steps.** Removed the verified disposable data, confirmed removal on both Macs and removed the temporary installations. No real project was migrated. For [#9](https://github.com/cameronehrlich/project-workspaces/issues/9), resolve parent guidance explicitly in nested sessions, keep current idea pointers and distinguish local health from verified delivery. The repeatable test in `tests/test_handoff.py` covers two local homes only.
