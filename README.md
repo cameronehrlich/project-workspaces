@@ -4,9 +4,24 @@ Open the same project on two Macs. Each Mac keeps its own Git checkouts, branche
 
 **[v1 design approved](https://github.com/cameronehrlich/project-workspaces/issues/1)** · Python and uv · macOS
 
-Implementation is in progress. The walkthrough describes the approved interface. See [development](DEVELOPMENT.md) for current coverage and tests.
+The CLI is ready for isolated testing. Use a disposable project until the two-Mac pilot is complete. See [development](DEVELOPMENT.md) for current coverage and tests.
 
 [Specification](SPEC.md) · [Example manifest](SPEC.md#3-the-manifest) · [Implementation milestone](https://github.com/cameronehrlich/project-workspaces/milestone/1)
+
+## Install
+
+Use Python 3.11 or newer, Git with existing access to this private repository, and uv. Replace `FULL_COMMIT_SHA` with a reviewed 40-character commit ID.
+
+```sh
+uv tool install "git+ssh://git@github.com/cameronehrlich/project-workspaces.git@FULL_COMMIT_SHA"
+uv tool dir --bin
+project --version
+project spec
+```
+
+The executable directory printed by uv must be on your PATH. No active virtual environment or local checkout is needed. Keep the pin with your setup instructions. To upgrade or roll back, repeat the install with `--reinstall` and the desired revision. Dotfiles can check `command -v project`, `project --version` and the installed pin in `uv tool list --show-version-specifiers` before offering a change.
+
+Create the shared root in your storage provider before the first workspace command. For private clones, test your usual GitHub SSH access separately. Existing HTTPS origins are accepted too.
 
 ## One folder to open
 
@@ -47,6 +62,6 @@ Setup clones only missing repositories. It leaves existing branches and edits al
 
 Start with a [workspace audit](SPEC.md#7-workspace-skill). The optional companion skill will identify misplaced files and outdated references, propose a migration and verify approved repairs. A single-repository project uses the same layout. Documentation tied to code stays with its revision.
 
-## Delivery plan
+## Companion skill and validation
 
-Build the Python CLI first, then verify a pinned Git installation with uv and test the companion skill. The [two-Mac pilot](https://github.com/cameronehrlich/project-workspaces/issues/7) uses disposable data. The CLI works independently of Codex and any task tracker. The installed `project spec` prints the specification shipped with its version.
+The [companion skill](https://github.com/cameronehrlich/project-workspaces/issues/8) is a separate opt-in installation. The CLI works independently of Codex and any task tracker. The [two-Mac pilot](https://github.com/cameronehrlich/project-workspaces/issues/7) uses disposable data.

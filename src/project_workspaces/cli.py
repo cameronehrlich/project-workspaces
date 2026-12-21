@@ -2,6 +2,8 @@
 
 import argparse
 import sys
+import tomllib
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from .doctor import doctor
@@ -16,9 +18,23 @@ class Parser(argparse.ArgumentParser):
         raise Problem("usage", "Check the arguments with project --help.")
 
 
+def project_version():
+    try:
+        return version("project-workspaces")
+    except PackageNotFoundError:
+        with (Path(__file__).resolve().parents[2] / "pyproject.toml").open(
+            "rb"
+        ) as stream:
+            return tomllib.load(stream)["project"]["version"]
+
+
 def parser():
     cli = Parser(prog="project", allow_abbrev=False)
+    cli.add_argument(
+        "--version", action="version", version="%(prog)s " + project_version()
+    )
     commands = cli.add_subparsers(dest="command", required=True)
+    commands.add_parser("spec", help="Print the bundled specification offline.")
     for name, help_text in (
         ("list", "Show shared projects and local presence."),
         ("init", "Create a new project."),
@@ -81,6 +97,12 @@ def main(argv=None):
         report.find(error.code, str(error))
         report.show("--json" in argv)
         return 2
+    if args.command == "spec":
+        spec = Path(__file__).resolve().with_name("SPEC.md")
+        if not spec.is_file():
+            spec = spec.parents[2] / "SPEC.md"
+        sys.stdout.write(spec.read_text(encoding="utf-8"))
+        return 0
     report = Report(args.command, getattr(args, "dry_run", False))
     try:
         root = shared_root()
