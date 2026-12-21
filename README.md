@@ -4,7 +4,7 @@ Open the same project on two Macs. Each Mac keeps its own Git checkouts, branche
 
 **[v1 design approved](https://github.com/cameronehrlich/project-workspaces/issues/1)** · Python and uv · macOS
 
-Implementation is next. The commands below illustrate the approved interface. There is no release to install yet.
+Implementation is in progress. The walkthrough describes the approved interface. See [development](DEVELOPMENT.md) for current coverage and tests.
 
 [Specification](SPEC.md) · [Example manifest](SPEC.md#3-the-manifest) · [Implementation milestone](https://github.com/cameronehrlich/project-workspaces/milestone/1)
 

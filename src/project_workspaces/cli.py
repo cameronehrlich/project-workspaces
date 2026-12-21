@@ -1,0 +1,77 @@
+"""Command-line interface for project workspaces."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from .manifest import Problem, load_project, shared_root
+from .report import Report
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        # Argument errors may include arbitrary user input.
+        raise Problem("usage", "Check the arguments with project --help.")
+
+
+def parser():
+    cli = Parser(prog="project", allow_abbrev=False)
+    commands = cli.add_subparsers(dest="command", required=True)
+    listing = commands.add_parser(
+        "list", help="Show shared projects and local presence.", allow_abbrev=False
+    )
+    listing.add_argument("--json", action="store_true", help="Print one JSON object.")
+    return cli
+
+
+def discover(root, report):
+    for folder in sorted(root.iterdir()):
+        if folder.name.startswith("."):
+            continue
+        try:
+            if not folder.is_symlink() and not folder.is_dir():
+                continue
+            project = load_project(folder)
+            local = Path.home() / project.slug
+            status = (
+                "present" if not local.is_symlink() and local.is_dir() else "available"
+            )
+        except (Problem, OSError) as error:
+            status = "blocked"
+            if isinstance(error, Problem):
+                report.find(error.code, str(error), folder.name)
+            else:
+                report.find("unavailable", "Check access to the project.", folder.name)
+        report.projects.append({"slug": folder.name, "status": status})
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    try:
+        args = parser().parse_args(argv)
+    except Problem as error:
+        report = Report(
+            argv[0]
+            if argv and argv[0] in ("list", "init", "setup", "doctor")
+            else "unknown",
+            "--dry-run" in argv,
+        )
+        report.find(error.code, str(error))
+        report.show("--json" in argv)
+        return 2
+    report = Report(args.command, getattr(args, "dry_run", False))
+    try:
+        root = shared_root()
+        discover(root, report)
+    except Problem as error:
+        report.find(error.code, str(error))
+    except OSError:
+        report.find(
+            "unavailable", "Check local filesystem permissions and availability."
+        )
+    report.show(args.json)
+    return int(report.failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

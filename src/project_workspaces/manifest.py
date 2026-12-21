@@ -1,0 +1,156 @@
+"""Parse data only. Never interpret a manifest field as a command or URL."""
+
+import json
+import os
+import re
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+
+
+class Problem(Exception):
+    """A safe diagnostic. Never include file contents or raw Git errors."""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class Repository:
+    repo: str
+    branch: str | None = None
+    optional: bool = False
+
+
+@dataclass(frozen=True)
+class Project:
+    slug: str
+    name: str
+    repositories: dict[str, Repository]
+
+
+def shared_root():
+    override = os.environ.get("PROJECT_SHARED_ROOT")
+    root = (
+        Path(override)
+        if override is not None
+        else Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/Projects"
+    )
+    try:
+        if root.is_absolute() and root.is_dir():
+            return root.resolve(strict=True)
+    except (OSError, RuntimeError):
+        pass
+    raise Problem(
+        "root_unavailable",
+        "Prepare Projects in iCloud Drive or set "
+        "PROJECT_SHARED_ROOT to an available absolute directory.",
+    )
+
+
+def check_slug(slug):
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or len(slug) > 255:
+        raise Problem(
+            "invalid_slug", "Use lowercase letters, numbers and single hyphens."
+        )
+
+
+def normalized(name):
+    return unicodedata.normalize("NFD", name.casefold())
+
+
+def require(condition):
+    if not condition:
+        raise Problem(
+            "invalid_manifest", "Check project.json against the manifest specification."
+        )
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result)
+        result[key] = value
+    return result
+
+
+def validate_branch(branch):
+    require(isinstance(branch, str) and branch and branch not in ("HEAD", "@"))
+    require(not branch.startswith("-") and not branch.endswith("."))
+    require(".." not in branch and "@{" not in branch)
+    require(all(c.isprintable() and c not in " ~^:?*[\\" for c in branch))
+    require(
+        all(
+            part and not part.startswith(".") and not part.endswith(".lock")
+            for part in branch.split("/")
+        )
+    )
+
+
+def parse_repository(item):
+    if isinstance(item, str):
+        item = {"repo": item}
+    require(isinstance(item, dict) and item.keys() <= {"repo", "branch", "optional"})
+    repo = item.get("repo")
+    require(
+        isinstance(repo, str)
+        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}", repo)
+    )
+    require(repo.split("/")[1] not in (".", "..") and not repo.lower().endswith(".git"))
+    if "branch" in item:
+        validate_branch(item["branch"])
+    require(type(item.get("optional", False)) is bool)
+    return Repository(**item)
+
+
+def parse_manifest(text, slug):
+    check_slug(slug)
+    try:
+        data = json.loads(text, object_pairs_hook=unique_object)
+    except (ValueError, RecursionError):
+        raise Problem(
+            "invalid_manifest", "Fix the JSON syntax in project.json."
+        ) from None
+    require(
+        isinstance(data, dict)
+        and set(data) == {"version", "slug", "name", "repositories"}
+    )
+    require(
+        type(data["version"]) is int and data["version"] == 1 and data["slug"] == slug
+    )
+    name = data["name"]
+    require(isinstance(name, str) and name.strip() and name.isprintable())
+    require(isinstance(data["repositories"], dict))
+    seen = {"shared", "output", "agents.md"}
+    repos = {}
+    for key, item in data["repositories"].items():
+        require(
+            key
+            and key.isprintable()
+            and key == key.strip()
+            and not key.startswith((".", "-"))
+            and not set(key) & set("/:\\")
+            and len(key.encode()) <= 255
+            and normalized(key) not in seen
+        )
+        seen.add(normalized(key))
+        repos[key] = parse_repository(item)
+    return Project(slug, name, repos)
+
+
+def read_file(path):
+    try:
+        if not path.is_symlink() and path.is_file():
+            return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        pass
+    raise Problem("file_unavailable", f"Make {path.name} a readable local UTF-8 file.")
+
+
+def load_project(folder):
+    if folder.is_symlink() or not folder.is_dir():
+        raise Problem(
+            "invalid_folder", "Check the shared project directory and its availability."
+        )
+    return parse_manifest(read_file(folder / "project.json"), folder.name)
