@@ -69,7 +69,9 @@ def checkout(path, repo):
         raise Problem(
             "wrong_origin", "Check the GitHub owner and repository for this checkout."
         )
-    git("rev-parse", "--verify", "HEAD^{commit}", **options)
+    return (
+        git("rev-parse", "--verify", "HEAD^{commit}", **options).strip().decode("ascii")
+    )
 
 
 def dirty(path):

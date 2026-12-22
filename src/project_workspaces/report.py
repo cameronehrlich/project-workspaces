@@ -42,6 +42,30 @@ class Report:
             return
         for project in self.projects:
             print(project["slug"], project["status"])
+            if "captured_at" in project:
+                print("Local capture", project["captured_at"])
+                if "reference_at" in project:
+                    print("Reference capture", project["reference_at"])
+                for name, digest in project["files"].items():
+                    print("SHA-256", digest, name)
+                for name, head in project["revisions"].items():
+                    print("Commit", head or "(optional, absent)", name)
+            for name, kind in project.get("entries", {}).items():
+                print(kind, name)
+            for name in project.get("output_candidates", []):
+                print("Review", "output/" + name)
+            for name, repo in project.get("repositories", {}).items():
+                print("Git", name, " ".join(f"{k}={v}" for k, v in repo.items()))
+            for kind, paths in project.get("changes", {}).items():
+                print(kind, ", ".join(paths) or "(none)")
+            if "notes" in project:
+                print("Operator notes")
+                for key, values in project["notes"].items():
+                    for value in values or ["(not recorded)"]:
+                        print(
+                            key,
+                            " -> ".join(value) if isinstance(value, list) else value,
+                        )
         for action in self.actions:
             source = action.get("target") or action.get("repo", "")
             if action["kind"] == "clone":

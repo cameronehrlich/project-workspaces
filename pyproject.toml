@@ -1,6 +1,6 @@
 [project]
 name = "project-workspaces"
-version = "0.1.0"
+version = "0.2.0"
 description = "Independent Git checkouts and a shared project guide on each Mac"
 readme = "README.md"
 requires-python = ">=3.11"

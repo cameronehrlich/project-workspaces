@@ -55,6 +55,22 @@ def verify(binary, expected):
         assert run("setup", "demo", "--json")["actions"][0]["status"] == "done"
         assert output.is_dir()
         assert run("doctor", "demo", "--json")["projects"][0]["status"] == "ready"
+        assert run("audit", "demo", "--json")["projects"][0]["status"] == "inventoried"
+        evidence = home / "reference.json"
+        evidence.write_text(json.dumps(run("verify", "demo", "--json")))
+        assert (
+            run("report", "demo", "--against", evidence, "--json")["projects"][0][
+                "status"
+            ]
+            == "matched"
+        )
+        (root / "demo/AGENTS.md").write_text("later")
+        assert (
+            run("verify", "demo", "--against", evidence, "--json", status=1)[
+                "findings"
+            ][0]["code"]
+            == "file_mismatch"
+        )
         assert (
             run("setup", "demo", "--repo", "bad", "--json", status=1)["projects"][0][
                 "status"

@@ -38,12 +38,11 @@ def check_link(path, target):
         raise Problem("link_conflict", "Review the workspace link and its destination.")
 
 
-def has_checkout(path, repo):
+def checkout_revision(path, repo):
     if inspect(path) is None:
-        return False
+        return None
     identity(path)
-    git.checkout(path, repo.repo)
-    return True
+    return git.checkout(path, repo.repo)
 
 
 class Workspace:
@@ -180,7 +179,7 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
             self.path = self.local / key
             if self.local in self.parents:
                 ensure_name(self.local, key)
-            if has_checkout(self.path, repo):
+            if checkout_revision(self.path, repo):
                 continue
             status = "skipped" if repo.optional and key not in selected else "planned"
             self.action("clone", self.path, status, repo=repo.repo, branch=repo.branch)

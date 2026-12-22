@@ -77,6 +77,9 @@ Keep one UTF-8 `project.json` per shared project folder. All four top-level fiel
 | `project init <slug> [--dry-run] [--json]` | Create the shared folder, starter guide, empty repository map and the local layout. Derive the display name from the slug. Refuse an existing project folder on either side. |
 | `project setup <slug> [--repo <key>] [--dry-run] [--json]` | Read an existing shared manifest and guide. Create missing local directories, links and required checkouts. Leave shared files unchanged. |
 | `project doctor <slug> [--json]` | Check the manifest, both links, readable nonempty guide, local output directory, checkout identities and local Git state. A missing optional checkout is informational. Local edits are warnings. A broken layout is an error. |
+| `project audit <folder> [--json]` | Inventory a local parent, including a legacy name, without requiring shared storage. Run local diagnostics when the definition is available. |
+| `project verify <slug> [--file docs/FILE] [--against RECEIPT] [--json]` | Capture selected hashes and Git commits. Supply a second capture for comparison. |
+| `project report <slug> [verify options] [--before AUDIT] [--moved FROM TO] [--retained NOTE] [--exception NOTE] [--rollback NOTE]` | Combine verification, inventory, optional top-level changes and separately labeled operator notes. |
 | `project spec` | Print this release’s bundled specification offline. |
 | `project --version` | Print the installed CLI version. |
 
@@ -92,16 +95,16 @@ Keep one UTF-8 `project.json` per shared project folder. All four top-level fiel
 
 `--json` changes output only. **Use both `--dry-run` and `--json` for a machine-readable preview.** Scripting and GUI clients should inspect structured fields rather than parse the human messages.
 
-Return one UTF-8 JSON object on stdout, including for failures of the four JSON-capable commands. Keep progress on stderr. Omit credentials, raw Git logs and file contents.
+Return one UTF-8 JSON object on stdout, including on failure for commands supporting JSON. Keep progress on stderr. Omit credentials, raw Git logs and file contents.
 
 | Field | Contract |
 | --- | --- |
 | `schema_version`, `command`, `dry_run` | Integer `1`, subcommand name and Boolean preview flag. This version describes the response independently of the manifest. |
-| `projects` | Array of projects with `slug` and `status`. List distinguishes `available` from locally `present`. Other commands report `planned` for a valid preview or `ready` for success. Use `blocked` for an error or `partial` if some changes were made before failure. |
+| `projects` | Array of projects with `slug` and `status`. List distinguishes `available` from locally `present`. Provisioning reports `planned` for a valid preview and `ready` for success. Doctor uses `ready` on success. Audit uses `inventoried`. Verify and report use `captured` for local evidence or `matched` for a successful comparison. Use `blocked` for an error or `partial` if some changes were made before failure. |
 | `actions` | Ordered array for init and setup. Each entry identifies `kind` (`mkdir`, `write`, `link`, `clone`), `root` (`local` home or `shared` root), relative `path` and `status` (`planned`, `done`, `skipped`, `blocked`, `failed`). Include `target` for links and `repo` and requested `branch` for clones. A null branch means remote default. |
 | `findings` | Array of stable `code`, `severity` (`info`, `warning`, `error`) and `message` with affected `slug` and relative `path` when known. Include remediation for blockers. |
 
-Always emit all arrays, using `[]` when empty. List and doctor have no actions. A preview never reports completed writes. Unchanged paths may be omitted. Use `skipped` for unselected optional clones and `blocked` for actions prevented by an error. Exit **0** for success, warnings or a valid preview, **1** for a validation or operational failure, and **2** for invalid command usage.
+Always emit all arrays, using `[]` when empty. Read-only commands have no actions. A preview never reports completed writes. Unchanged paths may be omitted. Use `skipped` for unselected optional clones and `blocked` for actions prevented by an error. Exit **0** for success, warnings or a valid preview, **1** for a validation or operational failure, and **2** for invalid command usage.
 
 ## 5. Working on two Macs
 
@@ -126,4 +129,14 @@ The [v1 companion skill](https://github.com/cameronehrlich/project-workspaces/is
 
 A migration can start with the existing docs in Git. Move only material whose ownership and sharing requirements support it. Keep task tracking and conversation summaries in their existing tools.
 
-**Future idea.** If delayed handoffs become a recurring problem, consider `project verify` to compare selected active files with a trusted second Mac. Avoid downloading archives. This would check delivery without taking over synchronization. A GUI, background daemon and custom sync engine are outside v1.
+## 8. Migration evidence
+
+Audit takes one visible folder name under the home directory. It records visible parent entries and the number of immediate output entries, flagging common script and Markdown filenames for review. It checks Git at the parent, children and one additional level, stopping at child checkouts. It skips symlink traversal, hidden folders, shared storage and common build, cache and archive trees. Check deeper sources, unique output and hidden instructions separately. Local commits count commits reachable from local branches and HEAD outside cached remote refs. Review the dirty flag, worktrees and stashes separately. This is a triage aid. It cannot establish current remote state or whether a file is safe to delete.
+
+Verify runs local diagnostics, records the UTC capture time and hashes the shared manifest and guide with SHA-256. Repeat `--file docs/FILE` to include selected downloaded regular documents under the shared folder. Use the same selection on each Mac. Verification records HEAD for each declared checkout and flags local edits. Required commits must match. An optional checkout present on only one Mac is skipped with a finding. Dirty work remains outside the comparison.
+
+Pass the other Mac's fresh, trusted `project verify --json` capture to `--against`. Report accepts the same input. A different selection, hash or shared checkout revision blocks the comparison. No command infers a sender, freshness or synchronization from the input. Obtain evidence independently on the intended machine. Review both timestamps and all warnings. The CLI opens no network connection to the peer.
+
+Report accepts an earlier successful `project audit --json` for the same folder via `--before`. It compares visible parent entries by name and type. Repeat note options to describe moves, retained paths, exceptions and recovery steps. These statements are operator evidence. The report never infers a move or deletion from a renamed entry. Without a peer capture, report flags delivery as unverified.
+
+Receipt inputs accept one UTF-8 JSON object up to 1 MiB each, from a regular file or `-` for standard input. Only one input may use standard input. Keep names, hashes and notes private. Exclude secrets and customer details. These commands write only to stdout.

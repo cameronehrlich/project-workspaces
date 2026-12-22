@@ -75,6 +75,35 @@ Start with a [workspace audit](SPEC.md#7-workspace-skill). `init` refuses an exi
 
 For rollback, verify the exact targets before removing only links created by this operation. Restore the previous local guide to an empty path. Keep all shared edits and checkouts intact. If another writer changed a target, stop and compare the versions.
 
+## Check a migration
+
+Inspect an existing parent before changing it. Save the JSON in a private local directory if you need a baseline. The audit works before the shared root exists. Inspect any flagged output with its owner.
+
+```sh
+umask 077
+project audit paper-plane --json > before.json
+```
+
+After setup, compare a fresh capture from the other Mac. Use a trusted existing connection and the same file selection at both ends. For example, from the receiving Mac with a configured SSH host alias `source-mac` you can stream the reference without saving it.
+
+```sh
+set -o pipefail
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes source-mac \
+  '~/.local/bin/project verify paper-plane --file docs/plan.md --json' | \
+  project verify paper-plane --file docs/plan.md --against -
+```
+
+For a durable handoff, obtain a fresh capture from the other Mac as `peer.json`. Run this on the machine where you captured the original inventory. Include only reviewed notes.
+
+```sh
+project report paper-plane --before before.json --against peer.json \
+  --file docs/plan.md --moved docs/plan.md shared/docs/plan.md \
+  --retained "Local render inputs" --exception "Historical exports await review" \
+  --rollback "Check for newer edits before restoring the saved local guide" --json
+```
+
+A match covers selected files and checked-out commits. Review local edits, optional checkouts and capture times. With no reference, the result is local only. Keep reports private. See [migration evidence](SPEC.md#8-migration-evidence) for scope and limitations.
+
 ## Companion skill and validation
 
 The CLI works independently of Codex and any task tracker. To opt into the [companion skill](skills/project-workspaces/SKILL.md), copy the entire `skills/project-workspaces` directory from the reviewed revision into `$CODEX_HOME/skills/` (normally `~/.codex/skills/`). Review any existing directory before replacing it. In a fresh Codex session, ask `$project-workspaces` to audit a project. Review the proposed moves before authorizing repairs.

@@ -7,9 +7,11 @@ import tomllib
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
+from .audit import audit
 from .doctor import doctor
 from .manifest import Problem, load_project, shared_root
 from .report import Report
+from .verify import verify
 from .workspace import inspect, provision
 
 
@@ -40,6 +42,9 @@ def parser():
         ("list", "Show shared projects and local presence."),
         ("init", "Create a new project."),
         ("setup", "Create missing links and checkouts."),
+        ("audit", "Inventory a local project before or after adoption."),
+        ("verify", "Capture files and commits or compare with another Mac."),
+        ("report", "Summarize migration evidence and recovery notes."),
         ("doctor", "Check the local workspace without requesting remote state."),
     ):
         command = commands.add_parser(name, help=help_text, allow_abbrev=False)
@@ -52,6 +57,36 @@ def parser():
             )
             json_help += " Use --dry-run for a preview."
         command.add_argument("--json", action="store_true", help=json_help)
+        if name in ("verify", "report"):
+            command.add_argument(
+                "--file",
+                action="append",
+                default=[],
+                metavar="docs/FILE",
+                help="Also compare this downloaded shared document. Repeat as needed.",
+            )
+            command.add_argument(
+                "--against",
+                metavar="RECEIPT",
+                help="Compare with project verify JSON. Use - for stdin.",
+            )
+        if name == "report":
+            command.add_argument(
+                "--before",
+                metavar="AUDIT",
+                help="Summarize changes since this project audit JSON file.",
+            )
+            command.add_argument(
+                "--moved", action="append", nargs=2, default=[], metavar=("FROM", "TO")
+            )
+            for flag in ("retained", "exception", "rollback"):
+                command.add_argument(
+                    "--" + flag,
+                    action="append",
+                    default=[],
+                    metavar="NOTE",
+                    help="Record an operator note. Repeat as needed.",
+                )
         if name == "setup":
             command.add_argument(
                 "--repo",
@@ -87,10 +122,14 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
         args = parser().parse_args(argv)
+        if args.command == "report" and args.against == args.before == "-":
+            raise Problem("usage", "Use stdin for only one input.")
     except Problem as error:
         report = Report(
             argv[0]
-            if argv and argv[0] in ("list", "init", "setup", "doctor")
+            if argv
+            and argv[0]
+            in ("list", "init", "setup", "doctor", "audit", "verify", "report")
             else "unknown",
             "--dry-run" in argv,
         )
@@ -105,17 +144,22 @@ def main(argv=None):
         return 0
     report = Report(args.command, getattr(args, "dry_run", False))
     try:
-        root = shared_root()
-        if args.command == "list":
-            discover(root, report)
+        if args.command == "audit":
+            audit(args, report)
+        elif args.command in ("verify", "report"):
+            verify(shared_root(), args, report)
+        elif args.command == "list":
+            discover(shared_root(), report)
         elif args.command == "doctor":
-            doctor(root, args, report)
+            doctor(shared_root(), args, report)
         else:
-            provision(root, args, report)
+            provision(shared_root(), args, report)
     except (Problem, OSError) as error:
         slug = getattr(args, "slug", None)
         if slug and not report.projects:
             report.projects.append({"slug": slug, "status": "blocked"})
+        if report.projects:
+            report.projects[-1]["status"] = "blocked"
         report.error(error, slug)
     report.show(args.json)
     return int(report.failed)
