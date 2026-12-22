@@ -55,6 +55,18 @@ def verify(binary, expected):
         assert run("setup", "demo", "--json")["actions"][0]["status"] == "done"
         assert output.is_dir()
         assert run("doctor", "demo", "--json")["projects"][0]["status"] == "ready"
+        assert (
+            run("add", "demo", "example/app", "--optional", "--dry-run", "--json")[
+                "actions"
+            ][-1]["kind"]
+            == "update"
+        )
+        assert (
+            run("add", "demo", "example/app", "--optional", "--json")["projects"][0][
+                "status"
+            ]
+            == "ready"
+        )
         assert run("audit", "demo", "--json")["projects"][0]["status"] == "inventoried"
         evidence = home / "reference.json"
         evidence.write_text(json.dumps(run("verify", "demo", "--json")))
@@ -65,12 +77,11 @@ def verify(binary, expected):
             == "matched"
         )
         (root / "demo/AGENTS.md").write_text("later")
-        assert (
-            run("verify", "demo", "--against", evidence, "--json", status=1)[
-                "findings"
-            ][0]["code"]
-            == "file_mismatch"
-        )
+        comparison = run("verify", "demo", "--against", evidence, "--json", status=1)
+        assert {f["code"] for f in comparison["findings"]} == {
+            "optional_missing",
+            "file_mismatch",
+        }
         assert (
             run("setup", "demo", "--repo", "bad", "--json", status=1)["projects"][0][
                 "status"

@@ -10,6 +10,7 @@ from pathlib import Path
 from .audit import audit
 from .doctor import doctor
 from .manifest import Problem, load_project, shared_root
+from .onboarding import can_prompt, current_slug, initialize
 from .report import Report
 from .verify import verify
 from .workspace import inspect, provision
@@ -41,6 +42,7 @@ def parser():
     for name, help_text in (
         ("list", "Show shared projects and local presence."),
         ("init", "Create a new project."),
+        ("add", "Register and clone a GitHub repository in a workspace."),
         ("setup", "Create missing links and checkouts."),
         ("audit", "Inventory a local project before or after adoption."),
         ("verify", "Capture files and commits or compare with another Mac."),
@@ -48,10 +50,17 @@ def parser():
         ("doctor", "Check the local workspace without requesting remote state."),
     ):
         command = commands.add_parser(name, help=help_text, allow_abbrev=False)
-        if name != "list":
+        if name in ("init", "add"):
+            command.add_argument(
+                "slug", nargs="?", help="Workspace name under your home folder."
+            )
+        elif name != "list":
             command.add_argument("slug")
         json_help = "Print one JSON object."
-        if name in ("init", "setup"):
+        if name in ("init", "add", "setup"):
+            command.add_argument(
+                "--https", action="store_true", help="Clone via HTTPS instead of SSH."
+            )
             command.add_argument(
                 "--dry-run", action="store_true", help="Preview without writes."
             )
@@ -87,6 +96,28 @@ def parser():
                     metavar="NOTE",
                     help="Record an operator note. Repeat as needed.",
                 )
+        if name == "init":
+            command.add_argument(
+                "--no-input", action="store_true", help="Skip prompts."
+            )
+            command.add_argument(
+                "--repo",
+                action="append",
+                default=[],
+                metavar="OWNER/REPO",
+                help="Register and clone a repository. Repeat for more. Skips prompts.",
+            )
+        if name == "add":
+            command.add_argument("repository", metavar="OWNER/REPO")
+            command.add_argument(
+                "--as", dest="key", metavar="NAME", help="Use this local folder name."
+            )
+            command.add_argument("--branch", help="Initial branch for a new clone.")
+            command.add_argument(
+                "--optional",
+                action="store_true",
+                help="Register without cloning. Select later with setup --repo NAME.",
+            )
         if name == "setup":
             command.add_argument(
                 "--repo",
@@ -122,6 +153,8 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
         args = parser().parse_args(argv)
+        if args.command == "init" and not args.slug and not can_prompt(args):
+            raise Problem("usage", "Provide a name, e.g. project init paper-plane.")
         if args.command == "report" and args.against == args.before == "-":
             raise Problem("usage", "Use stdin for only one input.")
     except Problem as error:
@@ -129,7 +162,7 @@ def main(argv=None):
             argv[0]
             if argv
             and argv[0]
-            in ("list", "init", "setup", "doctor", "audit", "verify", "report")
+            in ("list", "init", "add", "setup", "doctor", "audit", "verify", "report")
             else "unknown",
             "--dry-run" in argv,
         )
@@ -153,7 +186,10 @@ def main(argv=None):
         elif args.command == "doctor":
             doctor(shared_root(), args, report)
         else:
-            provision(shared_root(), args, report)
+            if args.command == "add" and args.slug is None:
+                args.slug = current_slug()
+            root = initialize(args) if args.command == "init" else shared_root()
+            provision(root, args, report)
     except (Problem, OSError) as error:
         slug = getattr(args, "slug", None)
         if slug and not report.projects:

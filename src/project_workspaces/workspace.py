@@ -1,12 +1,23 @@
 """Plan the complete layout before making any changes."""
 
+import fcntl
 import json
 import os
+import secrets
 import stat
 from pathlib import Path
 
 from . import git
-from .manifest import Problem, check_slug, load_project, normalized, read_file
+from .manifest import (
+    Problem,
+    check_slug,
+    load_project,
+    normalized,
+    parse_manifest,
+    parse_repository,
+    read_file,
+)
+from .onboarding import repository_entry
 
 
 def inspect(path):
@@ -121,10 +132,15 @@ class Workspace:
             else:
                 check_link(self.path, target)
 
-    def init(self):
+    def init(self, repositories):
         self.directory(self.shared, new=True)
         name = self.slug.replace("-", " ").title()
-        manifest = {"version": 1, "slug": self.slug, "name": name, "repositories": {}}
+        manifest = {
+            "version": 1,
+            "slug": self.slug,
+            "name": name,
+            "repositories": repositories,
+        }
         guide = f"""# {name}
 
 Read paths relative to the local workspace root. Edit the real shared/AGENTS.md
@@ -140,6 +156,8 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
             self.contents[path] = text
             self.action("write", path)
         self.layout(new=True)
+        for key, value in repositories.items():
+            self.plan_checkout(key, parse_repository(value))
 
     def manifest(self):
         self.path = self.shared / "project.json"
@@ -163,11 +181,98 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
 
         return stamp("project.json"), stamp("AGENTS.md")
 
-    def setup(self, keys):
+    def existing_project(self):
         self.path = self.shared
         self.parents[self.shared] = identity(self.shared)
         self.definition = self.definition_state()
-        project = self.manifest()
+        self.path = self.shared / "project.json"
+        self.original = read_file(self.path)
+        return parse_manifest(self.original, self.slug)
+
+    def plan_checkout(self, key, repo, *, skip=False):
+        self.path = self.local / key
+        if self.local in self.parents:
+            ensure_name(self.local, key)
+            if checkout_revision(self.path, repo):
+                return
+        self.action(
+            "clone",
+            self.path,
+            "skipped" if skip else "planned",
+            repo=repo.repo,
+            branch=repo.branch,
+            transport="https" if self.https else "ssh",
+        )
+
+    def check_add_parent(self):
+        self.path = self.local
+        if identity(self.local) != self.parents[self.local]:
+            raise Problem("changed_parent", "Review the changed workspace and retry.")
+        self.check_parent()
+        for name, target in self.links():
+            self.path = self.local / name
+            check_link(self.path, target)
+
+    def add(self, args):
+        key, value = repository_entry(
+            args.repository, args.key, args.branch, args.optional
+        )
+        project = self.existing_project()
+        self.guide()
+        self.path = self.local
+        self.parents[self.local] = identity(self.local)
+        self.check_add_parent()
+        self.path = self.shared / "project.json"
+        repo = parse_repository(value)
+        existing = project.repositories.get(key)
+        if existing is not None and existing != repo:
+            raise Problem(
+                "repo_conflict",
+                "This checkout name is already registered. Choose another with --as.",
+            )
+        self.check_definition()
+        if existing is None:
+            data = json.loads(self.original)
+            data["repositories"][key] = value
+            updated = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+            parse_manifest(updated, self.slug)
+            self.contents[self.path] = updated
+        self.plan_checkout(key, repo, skip=repo.optional)
+        if existing is None:
+            self.path = self.shared / "project.json"
+            self.action("update", self.path, repo=repo.repo, key=key)
+
+    def replace_manifest(self, fd, path):
+        # Serialize local writers only during publication. A slow clone must
+        # not block another Mac or overwrite a change made while it was running.
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Problem(
+                "busy", "Another update is running. Retry when it finishes."
+            ) from None
+        temp = ".project-" + secrets.token_hex(12)
+        out = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=fd)
+        try:
+            with os.fdopen(out, "w", encoding="utf-8") as stream:
+                stream.write(self.contents[path])
+                stream.flush()
+                os.fsync(stream.fileno())
+            if read_file(path) != self.original:
+                raise Problem(
+                    "changed_definition",
+                    "The shared definition changed. Review it and retry.",
+                )
+            self.check_definition()
+            os.replace(temp, path.name, src_dir_fd=fd, dst_dir_fd=fd)
+        except BaseException:
+            os.unlink(temp, dir_fd=fd)
+            raise
+        self.changed = True
+        self.definition = self.definition_state()
+
+    def setup(self, keys):
+        project = self.existing_project()
         selected = set(keys)
         if selected.difference(project.repositories):
             raise Problem(
@@ -176,23 +281,7 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
         self.guide()
         self.layout()
         for key, repo in project.repositories.items():
-            self.path = self.local / key
-            if self.local in self.parents:
-                ensure_name(self.local, key)
-            if checkout_revision(self.path, repo):
-                continue
-            status = "skipped" if repo.optional and key not in selected else "planned"
-            self.action("clone", self.path, status, repo=repo.repo, branch=repo.branch)
-        if self.report.dry_run and any(
-            a["kind"] == "clone" and a["status"] == "planned"
-            for a in self.report.actions
-        ):
-            self.report.find(
-                "unverified_remote",
-                "Remote access and branches have not been checked.",
-                self.slug,
-                severity="info",
-            )
+            self.plan_checkout(key, repo, skip=repo.optional and key not in selected)
 
     def check_definition(self):
         if (
@@ -219,7 +308,9 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
                 raise Problem(
                     "changed_parent", "Review the changed directory before retrying."
                 )
-            git.require_branch(path.parent, action["repo"], action["branch"])
+            git.require_branch(
+                path.parent, action["repo"], action["branch"], self.https
+            )
             self.check_definition()
         # Anchor exclusive operations to the directory checked during preflight.
         fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -235,10 +326,14 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
                 self.changed = True
                 self.parents[path] = identity(path)
                 if action["kind"] == "clone":
-                    git.clone(path, action["repo"], action["branch"])
+                    git.clone(path, action["repo"], action["branch"], self.https)
             elif action["kind"] == "link":
                 os.symlink(action["target"], path.name, dir_fd=fd)
                 self.changed = True
+            elif action["kind"] == "update":
+                self.check_add_parent()
+                self.path = path
+                self.replace_manifest(fd, path)
             elif action["kind"] == "write":
                 file_fd = os.open(
                     path.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=fd
@@ -252,10 +347,24 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
             os.close(fd)
 
     def run(self, args):
+        self.https = args.https
         if args.command == "init":
-            self.init()
+            self.init(args.repositories)
+        elif args.command == "add":
+            self.add(args)
         else:
             self.setup(args.repo)
+        if self.report.dry_run and any(
+            a["kind"] == "clone" and a["status"] == "planned"
+            for a in self.report.actions
+        ):
+            self.report.find(
+                "unverified_remote",
+                "Remote access and branches have not been checked.",
+                self.slug,
+                severity="info",
+            )
+
         if not self.report.dry_run:
             for action in self.report.actions:
                 if action["status"] != "planned":
@@ -266,12 +375,14 @@ disposable files you can regenerate. Keep credentials and live data elsewhere.
                     action["status"] = "failed"
                     raise
                 action["status"] = "done"
+                if args.command == "init" and action["kind"] == "write":
+                    self.definition = self.definition_state()
         self.check_definition()
-        if args.command == "init":
+        if args.command == "init" and not self.report.dry_run:
             self.report.find(
                 "next_step",
-                "After initialization, edit shared/project.json and run project setup "
-                + self.slug
+                f"Open ~/{self.slug}. On the other Mac, run project setup {self.slug}"
+                + (" --https" if self.https else "")
                 + ".",
                 self.slug,
                 severity="info",
@@ -301,8 +412,11 @@ def provision(root, args, report):
             item["status"] = "partial"
             report.find(
                 "recovery",
-                "Review partial files. Once the shared definition is complete, "
-                "use setup to finish the layout.",
+                (
+                    "Review the local checkout and shared definition before retrying add."
+                    if args.command == "add"
+                    else "Review partial files. Once the shared definition is complete, use setup to finish the layout."
+                ),
                 args.slug,
                 severity="info",
             )

@@ -1,6 +1,6 @@
 # Project Workspaces v1
 
-**[Approved design](https://github.com/cameronehrlich/project-workspaces/issues/1)** · macOS · Python · uv
+**[Approved design](https://github.com/cameronehrlich/project-workspaces/issues/1)** · macOS · Python · Homebrew or uv
 
 Open the same project on either Mac. Git supplies the code, a shared folder carries project knowledge, and each Mac owns its working copies and disposable output. The CLI creates and checks the layout. A companion skill helps people adopt it and put misplaced files back where they belong.
 
@@ -25,7 +25,7 @@ Open the same project on either Mac. Git supplies the code, a shared folder carr
 └── archive/                              Optional, available on demand
 ```
 
-The parent is a plain local directory outside Git and cloud sync. Each Mac creates a link named `shared` to its local copy of the shared folder and a relative link from `AGENTS.md` to `shared/AGENTS.md`. The shared root defaults to **Projects in iCloud Drive**. Set `PROJECT_SHARED_ROOT` to an existing absolute directory to use another provider. If the root is unavailable, explain how to prepare it. Never silently substitute a local directory.
+The parent is a plain local directory outside Git and cloud sync. Each Mac creates a link named `shared` to its local copy of the shared folder and a relative link from `AGENTS.md` to `shared/AGENTS.md`. The shared root defaults to **Projects in iCloud Drive**. Set `PROJECT_SHARED_ROOT` to an existing absolute directory to use another provider. Interactive init can offer to create only the final Projects folder in an existing iCloud Drive. Other modes require an existing root. Never silently substitute a local directory.
 
 Use this layout even for one repository. A new project can start with just the two shared files. Local checkout names, display names and GitHub names can differ. Keep checkouts directly under the parent in v1. Reserved names apply only at that level. A repository can have its own `shared/` or `AGENTS.md`.
 
@@ -43,7 +43,7 @@ Deleting all of `output/` should cost only the time to regenerate it. Existing f
 
 ## 3. The manifest
 
-Keep one UTF-8 `project.json` per shared project folder. All four top-level fields are required. Edit this file to register repositories. Use a string for a required checkout on the remote default branch and an object for exceptions.
+Keep one UTF-8 `project.json` per shared project folder. All four top-level fields are required. Use `project init` and `project add` to register repositories. Hand editing is optional. Use a string for a required checkout on the remote default branch and an object for exceptions.
 
 ```json
 {
@@ -74,7 +74,8 @@ Keep one UTF-8 `project.json` per shared project folder. All four top-level fiel
 | Command | Behavior |
 | --- | --- |
 | `project list [--json]` | Discover projects one level below the shared root. Report local presence. Flag invalid or unavailable definitions individually and continue listing other projects. |
-| `project init <slug> [--dry-run] [--json]` | Create the shared folder, starter guide, empty repository map and the local layout. Derive the display name from the slug. Refuse an existing project folder on either side. |
+| `project init [slug] [--repo OWNER/REPO] [--no-input]` | Create a new shared definition, guide, local workspace and any requested clones. Refuse an existing folder on either side. |
+| `project add [slug] OWNER/REPO [--as KEY] [--branch NAME] [--optional]` | Register a repository and check or clone it. Omit the slug inside the local workspace or one of its checkouts. |
 | `project setup <slug> [--repo <key>] [--dry-run] [--json]` | Read an existing shared manifest and guide. Create missing local directories, links and required checkouts. Leave shared files unchanged. |
 | `project doctor <slug> [--json]` | Check the manifest, both links, readable nonempty guide, local output directory, checkout identities and local Git state. A missing optional checkout is informational. Local edits are warnings. A broken layout is an error. |
 | `project audit <folder> [--json]` | Inventory a local parent, including a legacy name, without requiring shared storage. Run local diagnostics when the definition is available. |
@@ -83,9 +84,15 @@ Keep one UTF-8 `project.json` per shared project folder. All four top-level fiel
 | `project spec` | Print this release’s bundled specification offline. |
 | `project --version` | Print the installed CLI version. |
 
+**Initialization.** In an interactive terminal, init prompts for a missing slug and accepts one GitHub repository per line. A blank repository ends input. Each checkout uses the repository name as its folder. Use add for aliases, reserved names, optional checkouts and initial branches. For scripts provide a slug and repeat `--repo OWNER/REPO` or use `--no-input` to create an empty workspace. Explicit repositories, JSON, previews, redirected input or redirected output suppress prompts. If a clone fails after creation, review the partial checkout before retrying with setup.
+
+**Adding a checkout.** A matching origin is reused in place. Conflicting names, links and origins block registration. Add checks or clones the requested repository before atomically replacing the shared definition. It detects changes during cloning and serializes local writes. Use one writer across Macs and wait for sync before another edit. If registration fails after cloning, review the local checkout and retry add. Repeating an identical registration preserves its contents. `--optional` registers without cloning. On other Macs use setup after the updated definition arrives.
+
+**Transport.** Init, add and setup support `--https` for GitHub HTTPS clones on that invocation. SSH remains the default. Transport is a per-Mac choice. Existing origins are preserved.
+
 **Selection.** Setup always includes required repositories. Repeat `--repo` to add optional ones by local key. Deduplicate keys and reject unknown keys before writing. For example, `project setup paper-plane` creates `app` and `api`. A later `project setup paper-plane --repo website` adds the website. Ordinary setup then leaves all three in place.
 
-**Execution.** Init and setup write by default. Add `--dry-run` to perform the same local checks and preview destinations, sources, initial branches, skips and blockers without writing, cloning or contacting GitHub. Identify remote assumptions as unverified. A valid preview may include missing items the command would create. All other commands are read-only. The storage provider may download requested files on read.
+**Execution.** Init, add and setup write by default. Add `--dry-run` to perform the same local checks and preview destinations, sources, initial branches, skips and blockers without writing, cloning or contacting GitHub. Identify remote assumptions as unverified. A valid preview may include missing items the command would create. All other commands are read-only. The storage provider may download requested files on read.
 
 **Preservation.** Validate the full local plan first. Recheck targets before each write and stay within the intended roots. Refuse conflicting files, unexpected symlinks, overlapping roots, a Git checkout as the parent and wrong origins. Recognize equivalent GitHub SSH and HTTPS identities. Preserve unrelated folders, edits, branches and previously cloned repositories, even if the manifest changes. Repeat setup on a complete workspace without changes.
 
@@ -93,7 +100,7 @@ Keep one UTF-8 `project.json` per shared project folder. All four top-level fiel
 
 ### JSON and exit status
 
-`--json` changes output only. **Use both `--dry-run` and `--json` for a machine-readable preview.** Scripting and GUI clients should inspect structured fields rather than parse the human messages.
+`--json` requests structured output and suppresses prompts. It does not prevent writes. **Use both `--dry-run` and `--json` for a machine-readable preview.** Scripting and GUI clients should inspect structured fields rather than parse the human messages.
 
 Return one UTF-8 JSON object on stdout, including on failure for commands supporting JSON. Keep progress on stderr. Omit credentials, raw Git logs and file contents.
 
@@ -101,7 +108,7 @@ Return one UTF-8 JSON object on stdout, including on failure for commands suppor
 | --- | --- |
 | `schema_version`, `command`, `dry_run` | Integer `1`, subcommand name and Boolean preview flag. This version describes the response independently of the manifest. |
 | `projects` | Array of projects with `slug` and `status`. List distinguishes `available` from locally `present`. Provisioning reports `planned` for a valid preview and `ready` for success. Doctor uses `ready` on success. Audit uses `inventoried`. Verify and report use `captured` for local evidence or `matched` for a successful comparison. Use `blocked` for an error or `partial` if some changes were made before failure. |
-| `actions` | Ordered array for init and setup. Each entry identifies `kind` (`mkdir`, `write`, `link`, `clone`), `root` (`local` home or `shared` root), relative `path` and `status` (`planned`, `done`, `skipped`, `blocked`, `failed`). Include `target` for links and `repo` and requested `branch` for clones. A null branch means remote default. |
+| `actions` | Ordered array for init, add and setup. Each entry identifies `kind` (`mkdir`, `write`, `update`, `link`, `clone`), `root` (`local` home or `shared` root), relative `path` and `status` (`planned`, `done`, `skipped`, `blocked`, `failed`). Include `key` and `repo` for registration updates, `target` for links and `repo` and requested `branch` for clones. A null branch means remote default. |
 | `findings` | Array of stable `code`, `severity` (`info`, `warning`, `error`) and `message` with affected `slug` and relative `path` when known. Include remediation for blockers. |
 
 Always emit all arrays, using `[]` when empty. Read-only commands have no actions. A preview never reports completed writes. Unchanged paths may be omitted. Use `skipped` for unselected optional clones and `blocked` for actions prevented by an error. Exit **0** for success, warnings or a valid preview, **1** for a validation or operational failure, and **2** for invalid command usage.
@@ -115,7 +122,7 @@ Always emit all arrays, using `[]` when empty. Read-only commands have no action
 
 ## 6. Scope and acceptance
 
-Implement `project` in Python with the standard library by default. Install it with `uv tool install` from a pinned Git commit, using existing Git credentials for a private repository. Bundle this exact `SPEC.md` for offline use. Installation, help, version and spec must work without a shared drive or a workspace checkout. Personal manifests stay outside the distribution.
+Implement `project` in Python with the standard library by default. Install the Homebrew formula or use `uv tool install` from a reviewed Git commit. Bundle this exact `SPEC.md` for offline use. Installation, help, version and spec must work without a shared drive or a workspace checkout. Personal manifests stay outside the distribution.
 
 Validate on a disposable two-Mac workspace before adopting a real project. Test offline access, instruction discovery, a received edit, removing and restoring a local archive download, optional and preferred-branch clones, JSON previews, actual changes and failures, preservation of existing work, refusal of unsafe paths and a repeat run with no changes.
 

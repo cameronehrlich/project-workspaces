@@ -67,13 +67,24 @@ class Report:
                             " -> ".join(value) if isinstance(value, list) else value,
                         )
         for action in self.actions:
+            if not self.failed and action["status"] == "done":
+                if action["kind"] == "clone":
+                    print(f"Cloned {action['repo']} into ~/{action['path']}")
+                elif action["kind"] == "update":
+                    print(f"Registered {action['repo']} as {action['key']}")
+                continue
             source = action.get("target") or action.get("repo", "")
             if action["kind"] == "clone":
-                source += " (" + (action["branch"] or "remote default") + ")"
+                source += (
+                    f" ({action['branch'] or 'remote default'}, {action['transport']})"
+                )
             print(
                 action["status"], action["kind"], action["root"], action["path"], source
             )
         for f in self.findings:
+            if f["code"] == "next_step":
+                print(f["message"])
+                continue
             location = "/".join(f[k] for k in ("slug", "path") if k in f)
             print(f["severity"], f["code"], location, f["message"])
         if not self.projects and not self.findings:

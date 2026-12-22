@@ -89,7 +89,11 @@ def dirty(path):
     )
 
 
-def require_branch(parent, repo, branch):
+def remote(repo, https):
+    return ("https://github.com/" if https else "git@github.com:") + repo + ".git"
+
+
+def require_branch(parent, repo, branch, https=False):
     # ls-remote patterns can match suffixes. Require the exact branch, never a tag.
     ref = "refs/heads/" + branch
     message = "Check the requested branch and Git access before retrying."
@@ -98,7 +102,7 @@ def require_branch(parent, repo, branch):
         "--exit-code",
         "--heads",
         "--",
-        f"git@github.com:{repo}.git",
+        remote(repo, https),
         ref,
         cwd=parent,
         code="branch_unavailable",
@@ -108,14 +112,14 @@ def require_branch(parent, repo, branch):
         raise Problem("branch_unavailable", message)
 
 
-def clone(path, repo, branch):
+def clone(path, repo, branch, https=False):
     options = ["--branch", branch] if branch else []
     git(
         "clone",
         "--no-recurse-submodules",
         *options,
         "--",
-        f"git@github.com:{repo}.git",
+        remote(repo, https),
         ".",
         cwd=path,
         code="clone_failed",

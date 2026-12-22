@@ -31,13 +31,13 @@ class Project:
     repositories: dict[str, Repository]
 
 
+def default_root():
+    return Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/Projects"
+
+
 def shared_root():
     override = os.environ.get("PROJECT_SHARED_ROOT")
-    root = (
-        Path(override)
-        if override is not None
-        else Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/Projects"
-    )
+    root = Path(override) if override is not None else default_root()
     try:
         if root.is_absolute() and root.is_dir():
             return root.resolve(strict=True)
@@ -105,6 +105,18 @@ def parse_repository(item):
     return Repository(**item)
 
 
+def valid_key(key):
+    return (
+        key
+        and key.isprintable()
+        and key == key.strip()
+        and not key.startswith((".", "-"))
+        and not set(key) & set("/:\\")
+        and len(key.encode()) <= 255
+        and normalized(key) not in {"shared", "output", "agents.md"}
+    )
+
+
 def parse_manifest(text, slug):
     check_slug(slug)
     try:
@@ -123,18 +135,10 @@ def parse_manifest(text, slug):
     name = data["name"]
     require(isinstance(name, str) and name.strip() and name.isprintable())
     require(isinstance(data["repositories"], dict))
-    seen = {"shared", "output", "agents.md"}
+    seen = set()
     repos = {}
     for key, item in data["repositories"].items():
-        require(
-            key
-            and key.isprintable()
-            and key == key.strip()
-            and not key.startswith((".", "-"))
-            and not set(key) & set("/:\\")
-            and len(key.encode()) <= 255
-            and normalized(key) not in seen
-        )
+        require(valid_key(key) and normalized(key) not in seen)
         seen.add(normalized(key))
         repos[key] = parse_repository(item)
     return Project(slug, name, repos)
