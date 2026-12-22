@@ -20,6 +20,12 @@ python3.14 tests/installed.py "$(uv tool dir --bin)/project" SPEC.md
 
 The installation check uses an empty working directory, no source imports, no Git transport and a temporary home. It starts without a shared root, compares the exact bundled spec, checks previews against actual changes and exercises error exits.
 
+## Update the Homebrew formula
+
+This repository is also the tap. Commit and publish the tested source first. Use its full commit ID in the archive URL in `Formula/project-workspaces.rb`. Download the archive with `curl -fL`, verify it against the expected source, and compute its checksum with `shasum -a 256`. Set the version to match `pyproject.toml` and update the checksum. Publishing the formula in a second commit keeps the archive independent of the formula that references it.
+
+Test a clean install using the [two commands](README.md#install), run `brew test cameronehrlich/workspaces/project-workspaces`, and repeat the installed check above with the Homebrew executable. Confirm the bundled skill matches the source. Downstream installers that pin the formula or skill must review and update those digests separately.
+
 ## Review against the approved spec
 
 - **Discovery and reporting (#2)**. Invalid definitions and local path conflicts block individual entries. Other projects remain visible. A missing shared root retains the requested slug in failure reports.
