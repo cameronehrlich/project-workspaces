@@ -6,7 +6,7 @@ You finish a feature on your laptop, push the branch, and sit down at your deskt
 
 Project Workspaces gives each project one folder to open on either Mac. Each machine keeps its own Git checkouts and build output. A shared folder holds the project guide, notes, and assets you choose to share. Git moves the code. iCloud Drive or another sync provider moves the shared files.
 
-[Quick start](#quick-start) · [Existing projects](#adopting-an-existing-project) · [Verify a handoff](#verify-a-handoff) · [FAQ](#faq) · [MIT license](LICENSE)
+[Quick start](#quick-start) · [Keychain and Tailscale](#optional-tools-for-two-macs) · [Existing projects](#adopting-an-existing-project) · [Verify a handoff](#verify-a-handoff) · [FAQ](#faq) · [MIT license](LICENSE)
 
 ## One folder to open
 
@@ -24,7 +24,16 @@ Here's a project called `paper-plane` after you add an app repository and some n
     └── assets/                    Design files and other shared inputs
 ```
 
-Keep the parent folder outside cloud storage. Your Macs can work on different branches without syncing `.git`, local edits, or caches. Keep credentials, live databases, and machine-specific settings in their usual secure locations.
+Keep `~/paper-plane/` and its Git checkout `~/paper-plane/app/` on the local disk, outside iCloud Drive, Dropbox, and other synced folders. Avoid Desktop and Documents if your Mac syncs them. Each Mac can use a different branch without syncing `.git`, local edits, or caches.
+
+The CLI creates two symbolic links on each Mac. You don't have to create them yourself.
+
+| Local link | Where it leads |
+| --- | --- |
+| `~/paper-plane/shared` | The Mac's own path to `iCloud Drive/Projects/paper-plane/` or your chosen provider |
+| `~/paper-plane/AGENTS.md` | `shared/AGENTS.md`, so opening the parent exposes the same guide on either Mac |
+
+Run `ls -ld ~/paper-plane/{shared,AGENTS.md}` in zsh after setup to see both links. Edit the real guide through `~/paper-plane/shared/AGENTS.md` so your editor preserves the link. Keep credentials, live databases, and machine-specific settings in their usual secure locations.
 
 ## Install
 
@@ -105,6 +114,38 @@ project verify paper-plane --against ~/paper-plane-source.json
 ```
 
 Look for `matched` and review any warnings. To include a downloaded document, add `--file docs/plan.md` to **both** commands. A match covers the selected files and commits. Uncommitted edits stay local. Use a fresh capture whenever you check delivery.
+
+## Optional tools for two Macs
+
+The CLI works without either tool below. It doesn't configure credentials, start a network service, or enable remote login.
+
+### Share a credential through iCloud Keychain
+
+If a trusted project script needs the same credential on both Macs, use a secret store separate from the project files.
+
+1. On both Macs, sign in to the same Apple Account and [enable iCloud Passwords & Keychain](https://support.apple.com/en-us/109016). Approve the second Mac if prompted.
+2. For command-line access, review and install the signed [icloud-keychain v2 package](https://github.com/piotrrojek/icloud-keychain/releases/tag/v2.0.0) on each Mac. Check `icloud-keychain --version`.
+3. In your private script, pipe the value from a trusted source into `icloud-keychain set --sync --stdin SERVICE ACCOUNT`. Replace the last two words with your own identifiers. Writes default to local storage, so include `--sync` for a shared item.
+4. After sync, have the receiving script read `icloud-keychain get --sync --raw SERVICE ACCOUNT` directly into the consumer's standard input. Running that command by itself prints the secret. Verify access through the consuming tool without logging the value.
+
+Keep secrets out of shell arguments, Git, shared notes, and reports. Other processes running as your signed-in user may be able to invoke the utility. Use separate credentials when a service supports them.
+
+### Check a handoff over Tailscale
+
+If both Macs are online, you can compare files and commits without saving a receipt. This example uses ordinary macOS SSH over a private Tailscale connection.
+
+1. [Install Tailscale](https://tailscale.com/docs/install/mac) on both Macs and sign in to the same private network. Confirm that its access rules permit the intended SSH connection.
+2. On the source Mac, enable [Remote Login](https://support.apple.com/guide/mac-help/allow-a-remote-computer-to-access-your-mac-mchlp1066/mac) only if appropriate. Restrict it to the intended user. This setting can also allow access over other networks.
+3. From the receiving Mac, use the source Mac's [MagicDNS name](https://tailscale.com/docs/features/magicdns) or Tailscale IP. Verify its SSH host key independently and test key-based login. Replace `user@source-mac` below with your destination and adjust the remote executable path if needed.
+
+```sh
+set -o pipefail
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes user@source-mac \
+  '~/.local/bin/project verify paper-plane --json' | \
+  project verify paper-plane --against -
+```
+
+The pipe carries hashes and Git revisions. No source files are copied. If remote access is unavailable, use the [file-based handoff](#verify-a-handoff).
 
 ## Adopting an existing project
 
