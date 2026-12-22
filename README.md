@@ -1,111 +1,169 @@
 # Project Workspaces
 
-Open the same project on two Macs. Each Mac keeps its own Git checkouts, branches and disposable output. Both read one project guide and share the documents and assets that matter across machines.
+**Switch Macs without losing the notes that explain your code.**
 
-**[v1](https://github.com/cameronehrlich/project-workspaces/milestone/1)** · Python and uv · macOS
+You finish a feature on your laptop, push the branch, and sit down at your desktop. Git has the code. Where did you put the design brief, the test plan, and the instructions for your coding assistant?
 
-The [two-Mac pilot](DEVELOPMENT.md#two-mac-pilot-7) passed with a disposable project in iCloud Drive. Both Macs stayed connected. We tested offline CLI behavior in isolation. Check that important edits arrived on the other Mac before switching devices.
+Project Workspaces gives each project one folder to open on either Mac. Each machine keeps its own Git checkouts and build output. A shared folder holds the project guide, notes, and assets you choose to share. Git moves the code. iCloud Drive or another sync provider moves the shared files.
 
-[Specification](SPEC.md) · [Example manifest](SPEC.md#3-the-manifest) · [Integration checks](DEVELOPMENT.md#workspace-integration-9)
-
-## Install
-
-Use one existing Python 3.11 or newer, Git with access to this private repository, and uv. Replace `FULL_COMMIT_SHA` with a reviewed 40-character commit ID. The command below prevents uv from downloading another interpreter. To choose a specific installation, add `--python "$(command -v python3.14)"` if that is your preferred interpreter.
-
-```sh
-uv tool install --no-python-downloads "git+ssh://git@github.com/cameronehrlich/project-workspaces.git@FULL_COMMIT_SHA"
-uv tool dir --bin
-project --version
-project spec
-```
-
-The executable directory printed by uv must be on your PATH. No active virtual environment or local checkout is needed. Keep the pin with your setup instructions. To upgrade or roll back, repeat the install with `--reinstall` and the desired revision. Dotfiles can check `command -v project`, `project --version` and the installed pin in `uv tool list --show-version-specifiers` before offering a change.
-
-Create the shared root in your storage provider before the first workspace command. For private clones, test your usual GitHub SSH access separately. Existing HTTPS origins are accepted too.
+[Quick start](#quick-start) · [Existing projects](#adopting-an-existing-project) · [Verify a handoff](#verify-a-handoff) · [FAQ](#faq) · [MIT license](LICENSE)
 
 ## One folder to open
 
+Here's a project called `paper-plane` after you add an app repository and some notes.
+
 ```text
-~/paper-plane/
-├── AGENTS.md → shared/AGENTS.md
-├── shared → <shared-root>/paper-plane/
-├── app/
-├── api/
-├── website/       Optional
-└── output/
+~/paper-plane/                     Open this folder on either Mac
+├── AGENTS.md → shared/AGENTS.md   One set of project instructions
+├── app/                           Local Git checkout
+├── output/                        Local scratch files and exports
+└── shared/ → Projects/paper-plane/  Link into your sync folder
+    ├── project.json               Which repositories belong here
+    ├── AGENTS.md                  Edit the shared guide here
+    ├── docs/                      Plans and decisions
+    └── assets/                    Design files and other shared inputs
 ```
 
-The default shared root is **Projects in iCloud Drive**. To use another provider, set `PROJECT_SHARED_ROOT` to an existing local directory. Git checkouts stay outside the synced folder. Keep active documents downloaded and leave archives on demand.
+Keep the parent folder outside cloud storage. Your Macs can work on different branches without syncing `.git`, local edits, or caches. Keep credentials, live databases, and machine-specific settings in their usual secure locations.
 
-**Open the parent in Codex for project-wide work.** A session started inside a Git checkout can miss the parent guide. Keep revision-specific instructions in that checkout and explicitly ask for the parent guide when needed. Edit the real `shared/AGENTS.md` to preserve its link.
+## Install
 
-## Starting a project
-
-On the first Mac, preview the layout and then initialize it.
+On each Mac, you'll need Git, [uv](https://docs.astral.sh/uv/), and Python 3.11 or newer. The CLI has no third-party runtime dependencies.
 
 ```sh
-project init paper-plane --dry-run --json
-project init paper-plane
+uv tool install --no-python-downloads git+https://github.com/cameronehrlich/project-workspaces.git
+project --version
 ```
 
-Edit `shared/project.json` to register repositories. In the [example](SPEC.md#3-the-manifest), the app uses its remote default branch, the API starts on `development` and the website is optional. Run setup after editing the manifest. On another Mac, start at setup once the definition and guide arrive.
+If the shell can't find `project`, add the directory printed by `uv tool dir --bin` to your `PATH`. For a reproducible install, append `@` and a reviewed full commit ID to the Git URL. To upgrade or roll back, repeat the install with `--reinstall` and the desired revision.
+
+## Quick start
+
+### 1. Create a workspace on the first Mac
+
+Create a **Projects** folder in iCloud Drive and let it sync. For another provider, set `PROJECT_SHARED_ROOT` on each Mac to the absolute path of an existing synced folder.
+
+Pick a new name. Preview the changes first, then create the workspace.
+
+```sh
+project init paper-plane --dry-run
+project init paper-plane
+cd ~/paper-plane
+project doctor paper-plane
+```
+
+You should see `paper-plane ready`. Open `shared/AGENTS.md` and add a sentence about how to run the project. You can already share this guide without adding a repository.
+
+### 2. Add a GitHub repository when you're ready
+
+Edit `~/paper-plane/shared/project.json`. Replace `your-account/your-repo` with a GitHub repository you can clone over SSH. The key `app` is the local folder name.
+
+```json
+{
+  "version": 1,
+  "slug": "paper-plane",
+  "name": "Paper Plane",
+  "repositories": {
+    "app": "your-account/your-repo"
+  }
+}
+```
+
+```sh
+project setup paper-plane --dry-run
+project setup paper-plane
+```
+
+Setup clones missing repositories. It leaves existing branches and edits alone. You can also [choose an initial branch or make a checkout optional](SPEC.md#3-the-manifest).
+
+### 3. Open the project on the second Mac
+
+Wait for the shared files to arrive. Run `setup` on this Mac using the definition you created on the first one.
 
 ```sh
 project list
-project setup paper-plane --dry-run --json
+project setup paper-plane --dry-run
 project setup paper-plane
-project setup paper-plane --repo website
-project doctor paper-plane --json
+project doctor paper-plane
 ```
 
-Setup clones only missing repositories. It leaves existing branches and edits alone. **`--json` changes the format. `--dry-run` prevents writes.** [Read the command contract](SPEC.md#4-command-contract) for failure handling, exit codes and JSON fields.
+Open `~/paper-plane` and check that you can read the sentence you added. Each Mac has its own working copy. Push and pull through Git as usual when you want to switch machines.
 
-If setup stops, review the reported path and any completed steps. Resolve the conflict or correct the shared manifest, then preview setup again. Inspect a partial clone for local work before moving it aside. Setup never overwrites it.
+## Verify a handoff
 
-## Adopting an existing project
-
-Start with a [workspace audit](SPEC.md#7-workspace-skill). `init` refuses an existing parent. Review the existing files, worktrees, links and readers before adopting the layout. The optional companion skill identifies misplaced files and outdated references, proposes a migration and verifies approved repairs. A single-repository project uses the same layout. Documentation tied to code stays with its revision.
-
-### When the parent already has an AGENTS.md
-
-1. Check which revision a fresh clone will receive. Test guide links and headings against that revision. A file on a local branch or an ignored link may exist on only one Mac.
-2. After approval, prepare the shared manifest and reviewed guide in the provider folder. Verify their contents on both Macs. Choose a unique local backup path outside the synced folder.
-3. A regular `AGENTS.md` at the workspace root will cause `link_conflict`. Setup preserves the file. For the approved switch, recheck the original, move it to the backup path and preview `project setup SLUG --dry-run --json`. Check every action. If all checkouts and `output/` already exist, expect just the missing links.
-4. Apply the reviewed plan. Verify the parent and real shared guide, then run `project doctor SLUG --json` and repeat the setup preview. Check for unexpected writes and test the same entry points on the second Mac.
-
-For rollback, verify the exact targets before removing only links created by this operation. Restore the previous local guide to an empty path. Keep all shared edits and checkouts intact. If another writer changed a target, stop and compare the versions.
-
-## Check a migration
-
-Inspect an existing parent before changing it. Save the JSON in a private local directory if you need a baseline. The audit works before the shared root exists. Inspect any flagged output with its owner.
+`doctor` checks the local layout. To compare two Macs, capture the shared guide, manifest, and checked-out commits on the first Mac.
 
 ```sh
 umask 077
-project audit paper-plane --json > before.json
+project verify paper-plane --json > ~/paper-plane-source.json
 ```
 
-After setup, compare a fresh capture from the other Mac. Use a trusted existing connection and the same file selection at both ends. For example, from the receiving Mac with a configured SSH host alias `source-mac` you can stream the reference without saving it.
+Send that file privately to the second Mac and save it at the same path. Then run this there.
 
 ```sh
-set -o pipefail
-ssh -o BatchMode=yes -o StrictHostKeyChecking=yes source-mac \
-  '~/.local/bin/project verify paper-plane --file docs/plan.md --json' | \
-  project verify paper-plane --file docs/plan.md --against -
+project verify paper-plane --against ~/paper-plane-source.json
 ```
 
-For a durable handoff, obtain a fresh capture from the other Mac as `peer.json`. Run this on the machine where you captured the original inventory. Include only reviewed notes.
+Look for `matched` and review any warnings. To include a downloaded document, add `--file docs/plan.md` to **both** commands. A match covers the selected files and commits. Uncommitted edits stay local. Use a fresh capture whenever you check delivery.
+
+## Adopting an existing project
+
+Start with a read-only inventory. For an existing folder at `~/paper-plane`, run the following before changing anything.
 
 ```sh
-project report paper-plane --before before.json --against peer.json \
-  --file docs/plan.md --moved docs/plan.md shared/docs/plan.md \
+project audit paper-plane
+```
+
+Review the checkouts, worktrees, links, and anything unique in `output/`. The audit works even before you have a shared folder. `init` refuses an existing parent.
+
+<details>
+<summary>How to preserve an existing AGENTS.md and plan a rollback</summary>
+
+1. Check which guide links and headings will work in a fresh clone. Review ignored or unpublished files separately.
+2. Prepare a reviewed manifest and guide in the shared project directory. Verify their contents on both Macs. Choose an unused local backup path outside the synced folder.
+3. A regular local `AGENTS.md` causes `link_conflict`. Recheck the original and move it to the backup path when you're ready. Preview `project setup paper-plane --dry-run`. If all checkouts and `output/` already exist, expect only the missing links.
+4. Apply the reviewed plan. Verify the parent and real shared guide, run `project doctor paper-plane`, and repeat the preview. Test the same entry points on both Macs.
+
+For rollback, verify the targets before removing only the links you created. Restore the original guide to an empty path. Preserve shared edits and checkouts. If another writer changed a target, compare the versions first.
+
+</details>
+
+<details>
+<summary>How to record a migration</summary>
+
+Save the baseline on the Mac you're changing, before the move.
+
+```sh
+umask 077
+project audit paper-plane --json > ~/paper-plane-before.json
+```
+
+Afterward, get a fresh verification capture from the other Mac. Use the same file selection on both machines. This example assumes you included `--file docs/plan.md` and saved that capture as `~/paper-plane-peer.json`.
+
+```sh
+project report paper-plane --before ~/paper-plane-before.json \
+  --against ~/paper-plane-peer.json --file docs/plan.md \
+  --moved docs/plan.md shared/docs/plan.md \
   --retained "Local render inputs" --exception "Historical exports await review" \
   --rollback "Check for newer edits before restoring the saved local guide" --json
 ```
 
-A match covers selected files and checked-out commits. Review local edits, optional checkouts and capture times. With no reference, the result is local only. Keep reports private. See [migration evidence](SPEC.md#8-migration-evidence) for scope and limitations.
+The report separates observed changes from your notes. Keep these files private. See [migration evidence](SPEC.md#8-migration-evidence) for scope and limitations.
 
-## Companion skill and validation
+</details>
 
-The CLI works independently of Codex and any task tracker. To opt into the [companion skill](skills/project-workspaces/SKILL.md), copy the entire `skills/project-workspaces` directory from the reviewed revision into `$CODEX_HOME/skills/` (normally `~/.codex/skills/`). Review any existing directory before replacing it. In a fresh Codex session, ask `$project-workspaces` to audit a project. Review the proposed moves before authorizing repairs.
+## FAQ
 
-Read the [pilot results](DEVELOPMENT.md#two-mac-pilot-7) for the tested setup, findings and limits.
+**Do I need Codex?** The CLI works on its own. For a coding assistant, open the parent folder so it can find the shared `AGENTS.md`. Keep instructions tied to a specific revision in the relevant checkout. A session opened directly in a checkout may miss the parent guide.
+
+**What does the optional Codex skill do?** It reviews existing layouts, tracks references that might break, and helps plan and verify moves. Copy the [project-workspaces skill directory](skills/project-workspaces) from a reviewed checkout into `$CODEX_HOME/skills/` (normally `~/.codex/skills/`). Preserve any local edits. In a fresh session, try “Use $project-workspaces to audit this project and explain what would change.”
+
+**Does it run in the background?** No. Your sync provider handles delivery. Keep active guides downloaded and check the receiving Mac before relying on a change.
+
+**Which commands write files?** Only `init` and `setup` change the workspace. Use `--dry-run` to preview them. `--json` changes the output format. If setup stops, inspect the reported conflict or partial clone before retrying. Setup preserves existing work.
+
+## Further reading
+
+- [Command reference and file layout](SPEC.md) — also available offline with `project spec`
+- [Development and two-Mac tests](DEVELOPMENT.md)
+- [MIT license](LICENSE)
