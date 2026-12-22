@@ -4,7 +4,7 @@
 
 ## Install on both Macs
 
-Use [Homebrew](https://brew.sh/) for the CLI. On a new Mac, run `xcode-select --install` if Git is missing. Follow Homebrew's shell setup instructions, reopen Terminal, and check `brew --version` and `git --version`. Then follow the [two installation commands](README.md#install) on each Mac. Homebrew uses this Git repository as a custom tap. Keep the full formula name to select the intended source. Run `project --version` and expect 0.3.0 or newer.
+Use [Homebrew](https://brew.sh/) for the CLI. On a new Mac, run `xcode-select --install` if Git is missing. Follow Homebrew's shell setup instructions, reopen Terminal, and check `brew --version` and `git --version`. Then follow the [two installation commands](README.md#install) on each Mac. Homebrew uses this Git repository as a custom tap. Keep the full formula name to select the intended source. If Homebrew asks for trust, check that it names `cameronehrlich/workspaces/project-workspaces` before confirming. Run `project --version` and expect 0.3.0 or newer.
 
 If you already have a working installation, check `command -v project` before adding another. Use one package manager for this command. For the Homebrew version, run `brew update` and `brew upgrade cameronehrlich/workspaces/project-workspaces` when you want an update.
 
@@ -44,7 +44,7 @@ Open `~/paper-plane/` on either Mac. The tilde (`~`) means your home folder. Kee
 
 ```text
 ~/paper-plane/                   Local folder on each Mac
-├── project-workspaces/          Local checkout in the quick start
+├── project-workspaces/           Local checkout in the quick start
 ├── output/                      Local scratch files and exports
 ├── AGENTS.md → shared/AGENTS.md
 └── shared → iCloud Drive/Projects/paper-plane/
@@ -157,15 +157,16 @@ Start with a read-only inventory. For an existing folder at `~/paper-plane`, run
 project audit paper-plane
 ```
 
-Review the checkouts, worktrees, links, and anything unique in `output/`. The audit works even before you have a shared folder. `init` refuses an existing parent.
+Review the checkouts, worktrees, links and anything unique in `output/`. The audit works even before you have a shared folder. Use this approach when **Mac A** has a plain local folder containing one or more Git checkouts and **Mac B** has no folder for this project yet. If the parent itself is a Git checkout, pause and plan a separate plain parent first.
+
+1. **Mac B** · If the project has no shared definition yet, run `project init paper-plane` here. Press Return at the repository prompt. Wait for the shared files to arrive on Mac A. If a definition already exists, review it and skip initialization.
+2. **Mac A** · If you have a regular `~/paper-plane/AGENTS.md`, copy the guidance you want on both Macs into the shared guide in Projects. Check relative links on both Macs. Verify the new contents, then move the original to an unused backup path outside the synced folder. Setup refuses to replace a file.
+3. **Mac A** · Run `project setup paper-plane --dry-run`. Expect the missing links, `output/` if needed, and any missing required checkouts already in the shared list. Resolve unexpected changes first. Run `project setup paper-plane` to apply.
+4. **Mac A** · Register each existing checkout by its actual GitHub name and folder. For example, for `~/paper-plane/app` with origin `owner/repository`, run `project add paper-plane owner/repository --as app`. A matching checkout stays in place, including uncommitted edits.
+5. **Mac B** · Once the shared list arrives, run `project setup paper-plane` to clone the repositories. Add `--https` for the public example. Run `project doctor paper-plane` on each Mac and [check the handoff](#verify-a-handoff).
 
 <details>
-<summary>How to preserve an existing AGENTS.md and plan a rollback</summary>
-
-1. Check which guide links and headings will work in a fresh clone. Review ignored or unpublished files separately.
-2. Prepare a reviewed [repository list](SPEC.md#3-the-manifest) and guide in the shared project directory. Verify their contents on both Macs. Choose an unused local backup path outside the synced folder.
-3. A regular local `AGENTS.md` causes `link_conflict`. Recheck the original and move it to the backup path when you're ready. Preview `project setup paper-plane --dry-run`. If all checkouts and `output/` already exist, expect only the missing links.
-4. Apply the reviewed plan. Verify the parent and real shared guide, run `project doctor paper-plane`, and repeat the preview. Test the same entry points on both Macs.
+<summary>How to roll back the local links</summary>
 
 For rollback, verify the targets before removing only the links you created. Restore the original guide to an empty path. Preserve shared edits and checkouts. If another writer changed a target, compare the versions first.
 
