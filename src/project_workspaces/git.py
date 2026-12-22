@@ -18,7 +18,12 @@ def git(*args, cwd, code, message):
         "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     ):
         env.pop(key, None)
-    env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1")
+    env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0")
+    if args[0] == "clone":
+        # A filtered clone needs the selected revision's blobs for checkout.
+        env.pop("GIT_NO_LAZY_FETCH", None)
+    else:
+        env["GIT_NO_LAZY_FETCH"] = "1"
     if args[0] not in ("ls-remote", "clone"):
         env["GIT_ALLOW_PROTOCOL"] = ""
     try:
@@ -116,6 +121,7 @@ def clone(path, repo, branch, https=False):
     options = ["--branch", branch] if branch else []
     git(
         "clone",
+        "--filter=blob:none",
         "--no-recurse-submodules",
         *options,
         "--",

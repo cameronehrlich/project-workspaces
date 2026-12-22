@@ -4,6 +4,12 @@ Use one installed Python 3.11 or newer and Git. The CLI has no third-party runti
 
 ## Checks
 
+For clone changes, exercise both the SSH and HTTPS fixtures. A filter-capable
+local remote should leave old file contents absent after setup and offline
+checks. The current files and commit history must remain available. Fixtures
+without filter support exercise Git's full-clone fallback. The installer
+still uses a pinned source revision independent of workspace clones.
+
 From the checkout, substitute your interpreter for `python3.14` if needed. These commands exercise the source directly and build the entry point with the same interpreter.
 
 ```sh

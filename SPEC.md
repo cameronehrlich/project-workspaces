@@ -92,6 +92,8 @@ Keep one UTF-8 `project.json` per shared project folder. All four top-level fiel
 
 **Selection.** Setup always includes required repositories. Repeat `--repo` to add optional ones by local key. Deduplicate keys and reject unknown keys before writing. For example, `project setup paper-plane` creates `app` and `api`. A later `project setup paper-plane --repo website` adds the website. Ordinary setup then leaves all three in place.
 
+**Partial clones.** New checkouts from init, add and setup request `--filter=blob:none` over either transport. Git downloads the selected revision's files during checkout and can fetch older file contents later. Commit history remains available. A server that ignores the filter may return a complete clone. Preserve existing clones. Local checks disable lazy fetching.
+
 **Execution.** Init, add and setup write by default. Add `--dry-run` to perform the same local checks and preview destinations, sources, initial branches, skips and blockers without writing, cloning or contacting GitHub. Identify remote assumptions as unverified. A valid preview may include missing items the command would create. All other commands are read-only. The storage provider may download requested files on read.
 
 **Preservation.** Validate the full local plan first. Recheck targets before each write and stay within the intended roots. Refuse conflicting files, unexpected symlinks, overlapping roots, a Git checkout as the parent and wrong origins. Recognize equivalent GitHub SSH and HTTPS identities. Preserve unrelated folders, edits, branches and previously cloned repositories, even if the manifest changes. Repeat setup on a complete workspace without changes.

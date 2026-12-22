@@ -8,6 +8,34 @@ from project_workspaces.workspace import Workspace
 
 
 class SetupTests(GitWorkspace):
+    def test_partial_clone_fetches_current_files_and_keeps_history_offline(self):
+        git(self.source, "config", "uploadpack.allowFilter", "true")
+        old = git(self.source, "rev-parse", "HEAD:AGENTS.md")
+        (self.source / "AGENTS.md").write_text("Current guide")
+        git(
+            self.source,
+            "-c",
+            "user.name=Example",
+            "-c",
+            "user.email=example@example.org",
+            "commit",
+            "-am",
+            "Replace guide",
+        )
+        os.environ["GIT_NO_LAZY_FETCH"] = "1"
+        self.define({"app": "example/sample"})
+        self.setup()
+        self.assertEqual((self.app / "AGENTS.md").read_text(), "Current guide")
+        self.assertEqual(git(self.app, "rev-list", "--count", "HEAD"), "2")
+        self.assertEqual(
+            git(self.app, "config", "remote.origin.partialclonefilter"), "blob:none"
+        )
+        self.source.rename(self.home / "disconnected.git")
+        self.setup()
+        self.invoke("doctor", "demo", "--json")
+        missing = git(self.app, "rev-list", "--objects", "--missing=print", "HEAD")
+        self.assertIn("?" + old, missing.splitlines())
+
     def test_findings_point_to_the_right_file(self):
         self.define()
         result = self.setup("--repo", "unknown", status=1)

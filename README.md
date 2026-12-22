@@ -25,6 +25,8 @@ brew tap cameronehrlich/workspaces https://github.com/cameronehrlich/project-wor
 brew install cameronehrlich/workspaces/project-workspaces
 ```
 
+New checkouts download current files and commit history. Git fetches older file contents on demand, so the first comparison with a past revision can require a connection. Existing checkouts stay as they are.
+
 ## Quick start
 
 [Enable iCloud Drive](https://support.apple.com/guide/icloud/set-up-icloud-drive-mm203b05aec8/icloud) on both Macs with the same Apple Account. This demo uses a public repository. You can try it without a GitHub account.

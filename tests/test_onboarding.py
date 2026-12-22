@@ -189,6 +189,7 @@ class AddTests(GitWorkspace):
         self.assertTrue((self.local / "sample/.git").exists())
 
     def test_https_new_workspace_and_second_mac(self):
+        git(self.source, "config", "uploadpack.allowFilter", "true")
         with patch.dict(
             os.environ, {"GIT_CONFIG_VALUE_0": "https://github.com/example/"}
         ):
@@ -201,6 +202,16 @@ class AddTests(GitWorkspace):
                 self.assertEqual(
                     git(second / "demo/alt", "branch", "--show-current"), "dev"
                 )
+                for parent in (self.local, second / "demo"):
+                    for key in ("sample", "alt"):
+                        self.assertEqual(
+                            git(
+                                parent / key,
+                                "config",
+                                "remote.origin.partialclonefilter",
+                            ),
+                            "blob:none",
+                        )
                 self.assertEqual(self.setup("--https")["actions"], [])
                 self.invoke("doctor", "demo", "--json")
 
