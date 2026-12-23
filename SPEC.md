@@ -43,7 +43,7 @@ Deleting all of `output/` should cost only the time to regenerate it. Existing f
 
 ## 3. The manifest
 
-Keep one UTF-8 `project.json` per shared project folder. Version 1 requires exactly the four top-level fields below. Use `project init` and `project add` to register repositories. Hand editing is optional. Use a string for a required checkout on the remote default branch and an object for exceptions.
+Keep one UTF-8 `project.json` per shared project folder. Version 1 requires the four fields below and accepts an optional storage policy. Use `project init` and `project add` to register repositories. Hand editing is optional. Use a string for a required checkout on the remote default branch and an object for exceptions.
 
 ```json
 {
@@ -64,7 +64,7 @@ Keep one UTF-8 `project.json` per shared project folder. Version 1 requires exac
 }
 ```
 
-- `version` defaults to the integer 1 in new projects. Version 2 also requires a `storage` object as described in section 9. The `slug` matches the shared directory and uses lowercase ASCII letters, digits and single separating hyphens. `name` is a nonempty display name.
+- `version` must be the integer 1. Section 9 describes the optional `storage` object. The `slug` matches the shared directory and uses lowercase ASCII letters, digits and single separating hyphens. `name` is a nonempty display name.
 - `repositories` maps a local directory name to a GitHub `owner/repo` string or an object. In an object, `repo` is required, `branch` is an optional Git branch name and `optional` is a Boolean that defaults to false. An empty map is valid.
 - `branch` selects the initial working branch for a **new clone only**. If omitted, use the remote default. Fail if the named remote branch is missing, even if a tag matches. Never change GitHub settings or switch an existing checkout.
 - Reject duplicate keys, unknown fields or versions, invalid types, unsafe Git arguments, URLs, credentials and executable instructions. Validate local names as single visible path components. Reject path escapes, case or Unicode collisions and reserved names (`shared`, `output`, `AGENTS.md`) at the workspace root.
@@ -98,7 +98,7 @@ Keep one UTF-8 `project.json` per shared project folder. Version 1 requires exac
 
 **Partial clones.** New checkouts from init, add and setup request `--filter=blob:none` over either transport. Git downloads the selected revision's files during checkout and can fetch older file contents later. Commit history remains available. A server that ignores the filter may return a complete clone. Preserve existing clones. Local checks disable lazy fetching.
 
-**Execution.** Init, add and setup write by default. Add `--dry-run` to perform the same local checks and preview destinations, sources, initial branches, skips and blockers without writing, cloning or contacting GitHub. Identify remote assumptions as unverified. A valid preview may include missing items the command would create. All other commands are read-only. The storage provider may download requested files on read.
+**Execution.** Init, add and setup write by default. Add `--dry-run` to perform the same local checks and preview destinations, sources, initial branches, skips and blockers without writing, cloning or contacting GitHub. Identify remote assumptions as unverified. A valid preview may include missing items the command would create. Cleanup previews store a local plan. Cleanup with `--apply` can change local availability or move disposable output to Trash. Other commands are read-only. The storage provider may download requested files on read.
 
 **Preservation.** Validate the full local plan first. Recheck targets before each write and stay within the intended roots. Refuse conflicting files, unexpected symlinks, overlapping roots, a Git checkout as the parent and wrong origins. Recognize equivalent GitHub SSH and HTTPS identities. Preserve unrelated folders, edits, branches and previously cloned repositories, even if the manifest changes. Repeat setup on a complete workspace without changes.
 
@@ -161,11 +161,11 @@ Use `project storage --all` to compare projects, then `project storage SLUG` to 
 ### Defaults and optional overrides
 
 - Protect the guide, manifest, docs and skills. Keep restricted material, signing inputs, known linked dependencies and unknown locations out of cleanup. Record job inputs explicitly. Scanning local links cannot identify every reader, especially jobs and references inside Git.
-- Consider shared archive groups first, then explicitly approved assets. Require seven days since the newest file edit and positive native eligibility. Largest local allocation wins within a class. Edit time cannot establish last use. Verify receipt of recent migrations on the other Mac separately.
-- Select immediate archive and asset children, splitting `archive/artifacts`, `assets/marketing` and directories containing narrower rules into independent batches. Do not split opaque packages. Skip groups with unsafe links, checkouts, mounts, hard links, special files or protected content. Partial estimates omit skipped subtrees. No content scans, downloads to measure sizes, or use of repository build folders.
+- Consider shared archive groups first, then explicitly approved assets. Require positive iCloud confirmation for the current version of every resident file, both during planning and immediately before eviction. A previous upload cannot qualify a later edit. No minimum age applies to removing downloads. Largest local allocation wins within a class. Edit time cannot establish last use. Verify receipt of recent migrations on the other Mac separately.
+- Select immediate archive and asset children, splitting `archive/artifacts`, `assets/marketing` and directories containing narrower rules into independent batches. Do not split opaque packages. Skip groups with unsafe links, checkouts, mounts, hard links, special files or protected content. Measure protected groups by metadata, including hidden files and package contents. Count a link itself without following it and deduplicate hard-linked files. Report offline directory and mount boundaries as measurement gaps. Never download content to measure it.
 - Count local blocks, logical size and cloud-only bytes separately. A target uses positive decimal B, KB, MB, GB or TB. Stop after the first whole group meeting the target. Report overshoot or shortfall. Shared blocks, compression and concurrent writes make actual free-space changes uncertain.
 
-Existing manifests need no edits. Upgrade every reader before opting into version 2. Change the version to 2 and add a fifth field like the following. Both lists are optional. Init still creates v1 and add preserves existing rules.
+Existing manifests need no edits. Keep version 1. Upgrade all readers to 0.4.1 or later before adding this optional fifth field. Both lists are optional. Init still creates v1 and add preserves existing rules.
 
 ```json
 "storage": {
@@ -179,7 +179,7 @@ Use literal shared-relative paths below `assets/` or `archive/`. Directory rules
 ### Preview, apply and recovery
 
 1. Inspect the workspace. For example, `project clean paper-plane --target 2GB` previews removal of downloads. Repeat `--group NAME` to narrow the preview to known eligible names. Review its actions and any jobs that use those paths. The default iCloud Drive Projects root is the only supported eviction provider. Other roots allow shared inventory only.
-2. For scratch use a separate `project clean paper-plane --output --group run-001`. Review existing output before bulk selection. Patches, scripts and symbols are review hints. Move anything unique separately. Only after reviewing the entire directory, use `--output --reviewed` and apply that plan to mark the local directory reviewed. Unsafe groups prevent that mark. Replacing the directory requires another review. Later `--output` previews can select ordinary scratch. No bulk action runs automatically.
+2. For scratch use a separate `project clean paper-plane --output --group run-001`. Review existing output before bulk selection. Patches, scripts and symbols are review hints. Move anything unique separately. Output groups with any file or directory modified in the last seven days stay protected from Trash, including explicit group selections. Only after reviewing the entire directory, use `--output --reviewed` and apply that plan to mark the local directory reviewed. Unsafe groups prevent that mark. Replacing the directory requires another review. Later `--output` previews can select ordinary scratch. No bulk action runs automatically.
 3. Use the printed `project clean paper-plane --apply PLAN_ID` alone within 15 minutes. Owner-only state under `~/.project-storage` retains the latest plan per project and mode. Plans bind the selection, policy, directories, identities and file metadata. Recheck workspace health, selected groups, open files and provider state. Stop on uncertainty, including a missing native helper. Avoid concurrent writers. Operations can stop partway through a group. Inspect storage again before retrying.
 4. Cloud mode requires macOS with Swift available. It checks upload, conflict, transfer and purgeability metadata, rejects observed pins and uses only Foundation local download eviction for resident regular files. A pending result means the local blocks may still be present. Use Finder **Download Now** to restore. Output mode uses only macOS Trash for immediate children of the real local output directory. Use **Put Back** while available. Trash retains disk space. The tool never empties it or falls back to permanent deletion.
 

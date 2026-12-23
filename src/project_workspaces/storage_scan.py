@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .manifest import Problem, default_root, normalized
+from .manifest import Problem, Storage, default_root, normalized
 from .workspace import Workspace, check_link, identity, inspect
 
 DATALESS = getattr(stat, "SF_DATALESS", 0x40000000)
@@ -61,7 +61,7 @@ def check(condition):
         )
 
 
-def layout(root, slug, report):
+def layout(root, slug, report, *, measure=False):
     ws = Workspace(root, slug, report)
     for p in (ws.shared, ws.local, ws.local / "output"):
         ws.parents[p] = identity(p)
@@ -77,6 +77,19 @@ def layout(root, slug, report):
         check_link(ws.local / name, target)
     for name in ("project.json", "AGENTS.md"):
         info = (ws.shared / name).lstat()
+        if (
+            measure
+            and stat.S_ISREG(info.st_mode)
+            and getattr(info, "st_flags", 0) & DATALESS
+        ):
+            report.find(
+                "offline_essential",
+                "Measuring only. Download the workspace definition to check eligibility.",
+                slug,
+                name,
+                "warning",
+            )
+            return ws, None
         if not stat.S_ISREG(info.st_mode) or getattr(info, "st_flags", 0) & DATALESS:
             raise Problem(
                 "offline_essential",
@@ -143,8 +156,15 @@ class Group:
     files: int = 0
     latest: float = 0
     reason: str = ""
-    partial: bool = False
+    links: int = 0
+    packages: int = 0
+    offline_directories: int = 0
+    gaps: set = field(default_factory=set)
     hints: set = field(default_factory=set)
+
+    @property
+    def partial(self):
+        return bool(self.gaps)
 
     def block(self, why):
         self.reason = self.reason or why
@@ -155,6 +175,10 @@ class Group:
             "kind": self.kind,
             "files": self.files,
             "partial": self.partial,
+            "measurement_gaps": sorted(self.gaps),
+            "links": self.links,
+            "packages": self.packages,
+            "offline_directories": self.offline_directories,
             "review_hints": sorted(self.hints),
             "latest_mtime": self.latest or None,
             "local_bytes": self.local,
@@ -191,26 +215,41 @@ def scan_group(g, seen, targets, protected, device):
             or p.name == "mapping.txt"
         ):
             g.hints.add(p.suffix.lower() or p.name)
-        if info.st_dev != device or stat.S_ISLNK(info.st_mode) or p.is_mount():
-            g.partial = True
-            g.block("link or mount")
+        # Use metadata only, even when safety rules veto the whole group.
+        # Charge a symlink itself once and never follow it to measure its target.
+        if stat.S_ISLNK(info.st_mode):
+            g.links += 1
+            g.block("symbolic link")
+            key = (info.st_dev, info.st_ino)
+            if key not in seen:
+                seen.add(key)
+                g.logical += info.st_size
+                g.local += info.st_blocks * 512
+            return
+        if info.st_dev != device or p.is_mount():
+            g.gaps.add("mount boundary")
+            g.block("mount boundary")
             return
         if not p.name.isprintable() or p.name.startswith(".") and p.name != ".DS_Store":
-            g.partial = True
             g.block("hidden or unsafe entry")
-            return
         suffix = p.suffix.lower()
         if protected_path(p):
             g.block("protected material")
         if stat.S_ISDIR(info.st_mode):
+            if suffix in PACKAGES:
+                g.packages += 1
+                g.block("package")
             if getattr(info, "st_flags", 0) & DATALESS:
-                g.partial = True
+                # A placeholder directory's st_size is not its contents' size.
+                g.local += info.st_blocks * 512
+                g.offline_directories += 1
+                g.gaps.add("offline directory")
                 g.block("offline directory")
                 return
-            if suffix in PACKAGES or inspect(p / ".git") is not None:
-                g.partial = True
-                g.block("package or checkout")
-                return
+            if inspect(p / ".git") is not None:
+                g.block("checkout")
+            if g.kind == "output":
+                g.latest = max(g.latest, info.st_mtime)
             for child in sorted(p.iterdir()):
                 visit(child)
             return
@@ -240,8 +279,8 @@ def scan_group(g, seen, targets, protected, device):
 
 def groups(ws, project, report, mode=None):
     shared = ws.shared
-    policy = project.storage
-    targets = inbound(ws, project)
+    policy = project.storage if project else Storage()
+    targets = inbound(ws, project) if project else set()
     seen = set()
     native = shared.parent == default_root()
     output = ws.local / "output"
@@ -256,13 +295,15 @@ def groups(ws, project, report, mode=None):
             policy.keep if kind != "output" else (),
             (output if kind == "output" else shared).stat().st_dev,
         )
+        if project is None:
+            g.block("offline workspace definition")
         if kind in ("assets", "archive"):
             if not native:
                 g.block("unsupported provider")
             if not g.local:
                 g.block("no resident data")
-            if g.latest > time.time() - WEEK:
-                g.block("changed in last seven days")
+        if kind == "output" and g.latest > time.time() - WEEK:
+            g.block("output changed in last seven days")
         if kind == "keep" and g.offline:
             report.find(
                 "offline_essential",

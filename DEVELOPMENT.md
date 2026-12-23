@@ -77,7 +77,7 @@ An existing plain parent with a regular guide, output, a Git checkout and linked
 
 ## 0.4.0 manual storage
 
-The layout supplies default policy. Existing projects keep version 1. See [manual local storage](SPEC.md#9-manual-local-storage) for the optional version 2 fields and review boundary. The implementation separates classification, local review records and native actions. There is no scheduled cleanup or service. The 0.4.0 formula packages the tested source at `88c6f0e`.
+The layout supplies default policy. Existing projects keep version 1. See [manual local storage](SPEC.md#9-manual-local-storage) for current manifest fields and review boundaries. The implementation separates classification, local review records and native actions. There is no scheduled cleanup or service. The 0.4.0 formula packages the tested source at `88c6f0e`.
 
 ### Candidate verification
 
@@ -88,7 +88,7 @@ The Swift helper needs the system Swift toolchain. Missing or inconclusive nativ
 ### Disposable trial procedure
 
 1. Use a fresh, uniquely named test workspace with synthetic data on two Macs. Leave installed clients and existing manifests alone. Give each test batch its own archive child. Include a recently edited file and old files with known hashes. Confirm independent receipt before continuing.
-2. Use Finder to keep one file and one entire parent downloaded. Include an opaque package. Confirm direct and inherited pins, package contents, the recent file and files with unresolved upload status stay excluded. If a pinned item appears eligible, stop before apply and fix the provider guard.
+2. Use Finder to keep one file and one entire parent downloaded. Include an opaque package. Confirm direct and inherited pins, packages and files with unresolved upload status stay excluded. Verify that a recent, fully uploaded file can qualify. Age synthetic output by more than seven days for the Trash test. If a pinned item appears eligible, stop before apply and fix the provider guard.
 3. On one Mac only, preview one eligible test batch by exact group and apply the printed ID. Check the local placeholder via metadata before reading it. Verify the other Mac retains identical bytes. Restore with Download Now and compare hashes. Try a changed group, stale ID and an open file. Check that an interrupted run requires a fresh assessment.
 4. Separately preview one disposable output group. Verify Trash and Finder Put Back, including the untouched output root and other Mac. Leave Trash contents outside the test alone. Run doctor on both Macs. Record results before any formula, skill or installer rollout. Review the first real cleanup separately.
 
@@ -102,3 +102,11 @@ The 0.4.0 candidate at `7f9d616` passed the disposable trial on macOS 27.3 and 2
 - **Scratch and retirement.** An unreviewed output directory required explicit selection. Finder Put Back recovered the exact 1 KiB test file with its original inode and hash. The second Mac's output stayed empty. Both diagnostics passed. Both Macs confirmed the synthetic workspace and temporary plan state were gone after test teardown.
 
 No live provider failure or conflict was induced. Those refusal cases remain simulated. Recheck the pin behavior after platform changes. Review the first real selection and dependencies separately before applying.
+
+## 0.4.1 storage policy
+
+The only manifest version is 1. Storage rules are optional. The experimental second schema from 0.4.0 is retired. Anyone who tried it should first upgrade all readers, then change the version to 1 and retain the storage object. No automatic manifest writes occur.
+
+Inventory walks the metadata of resident package contents and hidden files even for excluded groups. Symlinks count once and never expand the measurement to external targets. Offline directory placeholders report their local allocation and a gap for unavailable internal sizes. The command does not hydrate them to populate totals. With a cloud-only workspace definition the scanner reports sizes but withholds eligibility.
+
+The seven-day minimum applies only to local output Trash. Every iCloud download still needs current provider confirmation at preview and apply. An older successful upload cannot authorize a modified file. The CLI never deletes shared files.

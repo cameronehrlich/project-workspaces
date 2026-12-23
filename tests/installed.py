@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 
@@ -60,6 +61,11 @@ def verify(binary, expected):
             run("storage", "--all", "--json")["projects"][0]["storage"]["output_bytes"]
             > 0
         )
+        assert not run(
+            "clean", "demo", "--output", "--group", "sample", "--json", status=1
+        )["actions"]
+        old = time.time() - 8 * 86400
+        os.utime(test_file, (old, old))
         preview = run("clean", "demo", "--output", "--group", "sample", "--json")
         assert preview["dry_run"] and preview["actions"][0]["kind"] == "trash"
         assert (

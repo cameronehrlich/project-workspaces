@@ -48,8 +48,14 @@ class Storage(Workspace):
         os.utime(p, (old, old))
         return p
 
+    def age_output(self):
+        old = time.time() - 86400 * 10
+        for path in self.out.rglob("*"):
+            if not path.is_symlink():
+                os.utime(path, (old, old))
+
     def policy(self, **values):
-        (self.shared / "project.json").write_text(definition(version=2, storage=values))
+        (self.shared / "project.json").write_text(definition(storage=values))
 
     def clean(self, *args, status=0):
         return self.invoke("clean", "demo", *args, "--json", status=status)
@@ -57,13 +63,13 @@ class Storage(Workspace):
     def key(self, *args):
         return self.clean(*args)["projects"][0]["plan_id"]
 
-    def test_add_preserves_v2(self):
+    def test_add_preserves_v1_storage(self):
         self.policy(keep=["archive/stay"], on_demand=["assets/old"])
         before = json.loads((self.shared / "project.json").read_text())
         self.invoke("add", "demo", "org/app", "--optional")
         after = json.loads((self.shared / "project.json").read_text())
         self.assertEqual(before["storage"], after["storage"])
-        self.assertEqual(after["version"], 2)
+        self.assertEqual(after["version"], 1)
         self.invoke("doctor", "demo")
 
     def test_bad_policy(self):
@@ -93,9 +99,9 @@ class Storage(Workspace):
             ],
         ]:
             with self.subTest(data=data), self.assertRaises(Problem):
-                parse_manifest(definition(version=2, storage=data), "demo")
+                parse_manifest(definition(storage=data), "demo")
         with self.assertRaises(Problem):
-            parse_manifest(definition(storage={}), "demo")
+            parse_manifest(definition(version=2, storage={}), "demo")
 
     def test_inventory_is_read_only_and_custom_cloud_never_acts(self):
         self.make("archive/export")
@@ -166,6 +172,8 @@ class Storage(Workspace):
         ):
             self.assertFalse(self.clean()["actions"])
         p.write_text("new")
+        self.assertTrue(self.clean()["actions"])
+        self.apple.side_effect = lambda rows: ["unverified iCloud state"] * len(rows)
         self.assertFalse(self.clean()["actions"])
 
     def test_linked_folder_and_unmatched_override(self):
@@ -192,6 +200,7 @@ class Storage(Workspace):
         p = self.out / "temp"
         p.write_text("local")
         self.assertFalse(self.clean("--output")["actions"])
+        self.age_output()
         key = self.key("--output", "--reviewed")
         self.assertTrue(p.exists())
         data = self.clean("--apply", key)
@@ -200,6 +209,7 @@ class Storage(Workspace):
         self.assertFalse(p.exists())
         self.evict.assert_not_called()
         p.write_text("another")
+        self.age_output()
         self.assertTrue(self.clean("--output")["actions"])
         self.out.rename(self.local / "old")
         self.out.mkdir()
@@ -226,9 +236,11 @@ class Storage(Workspace):
         p = folder / "data"
         p.write_text("first")
         args = ("--output", "--group", "run")
+        self.age_output()
         key = self.key(*args)
         p.write_text("changed")
         self.clean("--apply", key, status=1)
+        self.age_output()
         key = self.key(*args)
         p.unlink()
         p.symlink_to(self.shared / "AGENTS.md")
@@ -248,6 +260,7 @@ class Storage(Workspace):
     def test_last_minute_change(self):
         p = self.out / "change"
         p.write_text("before")
+        self.age_output()
         key = self.key("--output", "--reviewed")
         self.busy.side_effect = lambda _: p.write_text("after")
         self.clean("--apply", key, status=1)
@@ -257,6 +270,7 @@ class Storage(Workspace):
         for name in "abc":
             (self.out / name).touch()
         self.trash.side_effect = ["done", PermissionError()]
+        self.age_output()
         key = self.key("--output", "--reviewed")
         result = self.clean("--apply", key, status=1)
         self.assertEqual(
@@ -301,6 +315,7 @@ class Storage(Workspace):
         (self.out / "unsafe").symlink_to(self.shared)
         result = self.clean("--output", "--reviewed")
         self.assertNotIn("plan_id", result["projects"][0])
+        self.age_output()
         data = self.clean("--output", "--group", "build.patch")
         self.assertEqual(data["projects"][0]["groups"][0]["review_hints"], [".patch"])
         self.apple.assert_not_called()
@@ -345,6 +360,7 @@ class Storage(Workspace):
 
     def test_changed_review_selection_and_old_id(self):
         (self.out / "one").touch()
+        self.age_output()
         key = self.key("--output", "--reviewed")
         new = self.key("--output", "--reviewed")
         self.clean("--apply", key, status=1)
@@ -355,6 +371,7 @@ class Storage(Workspace):
     def test_unhealthy_workspace_refused_at_apply(self):
         self.define({"missing": "org/absent"})
         (self.out / "one").touch()
+        self.age_output()
         key = self.key("--output", "--reviewed")
         self.clean("--apply", key, status=1)
         self.trash.assert_not_called()
@@ -415,6 +432,7 @@ class Storage(Workspace):
 
     def test_busy_group_interrupts_without_review(self):
         (self.out / "active").touch()
+        self.age_output()
         key = self.key("--output", "--reviewed")
         self.busy.side_effect = Problem("busy", "Open file")
         result = self.clean("--apply", key, status=1)
@@ -423,9 +441,11 @@ class Storage(Workspace):
         self.trash.assert_not_called()
 
     def test_empty_review_is_local_and_replacement_requires_review(self):
+        self.age_output()
         key = self.key("--output", "--reviewed")
         self.clean("--apply", key)
         (self.out / "active").touch()
+        self.age_output()
         self.assertTrue(self.clean("--output")["actions"])
         self.out.rename(self.local / "saved")
         self.out.mkdir()
@@ -436,6 +456,114 @@ class Storage(Workspace):
     def test_plan_directory_symlink_is_refused(self):
         (self.home / ".project-storage").symlink_to(self.shared)
         (self.out / "draft").touch()
+        self.age_output()
         before = set(self.shared.iterdir())
         self.clean("--output", "--group", "draft", status=1)
         self.assertEqual(before, set(self.shared.iterdir()))
+
+    def test_protected_bytes_measured_once_without_following_links(self):
+        self.provider()
+        package = self.make("archive/old/project.pages/inside", 8192)
+        hidden = self.make("archive/old/.hidden/file", 16384)
+        repo = self.make("archive/old/nested/.git/HEAD", 4096)
+        linked = self.make("archive/old/one", 2048)
+        (linked.parent / "two").hardlink_to(linked)
+        outside = self.home / "elsewhere"
+        outside.mkdir()
+        (outside / "large").write_bytes(b"Z" * 65536)
+        link = hidden.parent / "link"
+        link.symlink_to(outside)
+        d = self.invoke("storage", "demo", "--json")["projects"][0]
+        g = next(g for g in d["groups"] if g["path"] == "archive/old")
+        files = (package, hidden, repo, linked, link)
+        self.assertEqual(g["logical_bytes"], sum(f.lstat().st_size for f in files))
+        self.assertEqual(
+            g["local_bytes"], sum(f.lstat().st_blocks * 512 for f in files)
+        )
+        self.assertEqual((g["files"], g["packages"], g["links"]), (4, 1, 1))
+        self.assertFalse(d["partial"])
+        self.assertFalse(self.clean()["actions"])
+        self.apple.assert_not_called()
+
+    def test_output_grace_period_applies_to_explicit_and_reviewed_plans(self):
+        target = self.out / "recent"
+        target.write_bytes(b"scratch")
+        self.clean("--output", "--group", target.name, status=1)
+        self.assertNotIn("plan_id", self.clean("--output", "--reviewed")["projects"][0])
+        self.age_output()
+        key = self.key("--output", "--group", target.name)
+        target.touch()
+        self.clean("--apply", key, status=1)
+        self.trash.assert_not_called()
+
+    def test_recent_download_needs_positive_upload_check_again_on_apply(self):
+        self.provider()
+        p = self.make("archive/new/file")
+        p.touch()
+        key = self.key()
+        self.apple.side_effect = lambda items: ["unverified iCloud state"] * len(items)
+        self.clean("--apply", key, status=1)
+        self.evict.assert_not_called()
+        self.assertFalse(self.clean()["actions"])
+
+    def test_link_alone_blocks_group_and_does_not_double_count(self):
+        self.provider()
+        p = self.make("archive/with-link/final")
+        link = p.parent / "pointer"
+        link.symlink_to(p)
+        d = self.clean()
+        g = next(
+            g for g in d["projects"][0]["groups"] if g["path"] == "archive/with-link"
+        )
+        self.assertEqual(g["logical_bytes"], p.stat().st_size + link.lstat().st_size)
+        self.assertEqual(g["reason"], "symbolic link")
+        self.assertFalse(d["actions"])
+
+    def test_offline_directory_is_reported_as_a_measurement_gap(self):
+        from pathlib import Path
+        from types import SimpleNamespace
+
+        from project_workspaces.storage_scan import DATALESS
+
+        folder = self.make("archive/offline/data").parent
+        real = Path.lstat
+
+        def fake_stat(path):
+            st = real(path)
+            if path != folder:
+                return st
+            fields = {k: getattr(st, k) for k in dir(st) if k.startswith("st_")}
+            fields["st_flags"] = DATALESS
+            return SimpleNamespace(**fields)
+
+        with patch.object(Path, "lstat", fake_stat):
+            d = self.invoke("storage", "demo", "--json")["projects"][0]
+        self.assertTrue(d["partial"])
+        self.assertEqual(d["measurement_gaps"], ["offline directory"])
+        self.assertEqual(d["offline_directories"], 1)
+
+    def test_offline_guide_keeps_totals_but_disables_actions(self):
+        from pathlib import Path
+        from types import SimpleNamespace
+
+        from project_workspaces.storage_scan import DATALESS
+
+        self.provider()
+        self.make("archive/measured")
+        guide = self.shared / "AGENTS.md"
+        real = Path.lstat
+
+        def offline(p):
+            st = real(p)
+            if p != guide:
+                return st
+            fields = {k: getattr(st, k) for k in dir(st) if k.startswith("st_")}
+            fields["st_flags"] = DATALESS
+            return SimpleNamespace(**fields)
+
+        with patch.object(Path, "lstat", offline):
+            result = self.invoke("storage", "demo", "--json")
+            self.clean(status=1)
+        self.assertGreater(result["projects"][0]["storage"]["local_bytes"], 0)
+        self.assertEqual(result["projects"][0]["storage"]["eligible_bytes"], 0)
+        self.apple.assert_not_called()

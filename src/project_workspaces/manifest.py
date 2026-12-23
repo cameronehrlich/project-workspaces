@@ -165,8 +165,8 @@ def parse_manifest(text, slug):
         ) from None
     require(isinstance(data, dict) and type(data.get("version")) is int)
     fields = {"version", "slug", "name", "repositories"}
-    require(data["version"] in (1, 2))
-    if data["version"] == 2:
+    require(data["version"] == 1)
+    if "storage" in data:
         fields.add("storage")
     require(set(data) == fields and data["slug"] == slug)
     storage = parse_storage(data.get("storage", {}))

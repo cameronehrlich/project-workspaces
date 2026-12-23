@@ -68,6 +68,8 @@ def describe(ws, inventory):
         "status": "inspected",
         "storage": dict(totals),
         "partial": any(g.partial for g in inventory),
+        "offline_directories": sum(g.offline_directories for g in inventory),
+        "measurement_gaps": sorted({gap for g in inventory for gap in g.gaps}),
         "groups": [g.summary() for g in inventory],
     }
 
@@ -219,7 +221,7 @@ def storage(root, args, report):
             check_slug(slug)
             if portfolio and not (root / slug / "project.json").exists():
                 raise Problem("missing_manifest", "Review the shared project folder.")
-            ws, project = layout(root, slug, report)
+            ws, project = layout(root, slug, report, measure=not clean)
             if clean and args.apply:
                 with plans.load(slug, args.apply) as plan:
                     options = plan["options"]
@@ -264,7 +266,9 @@ def show_storage(item):
     t = item["storage"]
     for key in ("local", "cloud_only", "eligible", "protected", "review", "output"):
         print(key, size(t.get(key + "_bytes", 0)), end="  ")
-    print("Partial estimate" if item["partial"] else "")
+    print(
+        "Unmeasured " + ", ".join(item["measurement_gaps"]) if item["partial"] else ""
+    )
     if item.get("summary_only"):
         return
     if item.get("mode") == "cloud":
@@ -283,6 +287,7 @@ def show_storage(item):
                 size(g["local_bytes"]),
                 g["reason"],
                 *g["review_hints"],
+                *g["measurement_gaps"],
             )
     if "selected_bytes" in item:
         print("Selected", size(item["selected_bytes"]))

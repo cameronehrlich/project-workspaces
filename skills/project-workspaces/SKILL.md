@@ -53,6 +53,8 @@ For an approved transfer, compare an inventory of relative paths and content has
 
 ## Storage review
 
-Use `project storage SLUG --json` for read-only inventory when supported. Check exclusions, partial estimates, Finder pins, active jobs and independent receipt. A clean doctor result cannot confirm all readers or recoverability. Distinguish local block estimates from expected free space.
+Use `project storage SLUG --json` for read-only inventory when supported. Count protected groups by metadata. Check measurement gaps, exclusions, Finder pins, active jobs and independent receipt. A clean doctor result cannot confirm all readers or recoverability. Distinguish local block estimates from expected free space.
 
 Only request a `clean` preview when local plan storage is in scope. Keep iCloud download removal and local output Trash separate. Review legacy scratch for unique work. Never mark it reviewed or apply a plan without explicit approval for that scope and Mac. Re-preview changed selections. Do not substitute deletion, change pins, empty Trash or run cleanup as part of setup, migration or handoff.
+
+Use version 1 with optional storage policy on 0.4.1 or later. Require confirmation that the current file is fully uploaded before local download removal, regardless of age. Keep local output modified in the last seven days out of Trash. Never use a successful upload of an earlier revision as evidence for a changed file.
