@@ -71,4 +71,4 @@ project clean paper-plane --target 2GB
 project clean paper-plane --output --group run-001
 ```
 
-These are two independent previews. The first selects local iCloud downloads. The second selects disposable scratch for macOS Trash. Each prints a time-limited apply command when actionable. Read [the storage policy and recovery steps](SPEC.md#9-manual-local-storage) before applying. Keep using the released formula for everyday work until the native pilot passes.
+These are two independent previews. The first selects local iCloud downloads. The second selects disposable scratch for macOS Trash. Each prints a time-limited apply command when actionable. Read [the storage policy and recovery steps](SPEC.md#9-manual-local-storage) before applying. The [two-Mac trial](DEVELOPMENT.md#two-mac-trial-results) passed. The 0.3.1 formula does not include these commands.

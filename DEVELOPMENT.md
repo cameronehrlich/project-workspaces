@@ -81,13 +81,24 @@ The layout supplies default policy. Existing projects keep version 1. See [manua
 
 ### Candidate verification
 
-The MacBook passed 89 tests on Python 3.14, Python lint and formatting, Swift format lint and the offline installed-wheel check. The wheel contains both the specification and the native helper. Read-only checks on two existing MacBook projects used temporary plan storage. The native metadata query accepted eight groups on one project and none on the other. A 2 GB preview correctly stopped short. Neither output preview selected anything. A live open-file check distinguished an open disposable file from a closed one. Tests simulate eviction, Trash, conflicts, refusal and interruption. No live download was removed and no original went to Trash.
+The MacBook passed 89 tests on Python 3.14, Python lint and formatting, Swift format lint and the offline installed-wheel check. The wheel contains both the specification and the native helper. Read-only checks on two existing MacBook projects used temporary plan storage. The native metadata query accepted eight groups on one project and none on the other. A 2 GB preview correctly stopped short. Neither output preview selected anything. A live open-file check distinguished an open disposable file from a closed one. Tests simulate eviction, Trash, conflicts, refusal and interruption. These initial checks left real projects untouched.
 
 The Swift helper needs the system Swift toolchain. Missing or inconclusive native evidence excludes candidates. Darwin attribute names are an additional veto. Their absence alone cannot establish that Finder pinning is off. A local scan cannot certify every automation dependency. File checks and native calls are separate operations. Perform cleanup while writers are idle.
 
-### Required disposable trial before rollout
+### Disposable trial procedure
 
 1. Use a fresh, uniquely named test workspace with synthetic data on two Macs. Leave installed clients and existing manifests alone. Give each test batch its own archive child. Include a recently edited file and old files with known hashes. Confirm independent receipt before continuing.
 2. Use Finder to keep one file and one entire parent downloaded. Include an opaque package. Confirm direct and inherited pins, package contents, the recent file and files with unresolved upload status stay excluded. If a pinned item appears eligible, stop before apply and fix the provider guard.
 3. On one Mac only, preview one eligible test batch by exact group and apply the printed ID. Check the local placeholder via metadata before reading it. Verify the other Mac retains identical bytes. Restore with Download Now and compare hashes. Try a changed group, stale ID and an open file. Check that an interrupted run requires a fresh assessment.
 4. Separately preview one disposable output group. Verify Trash and Finder Put Back, including the untouched output root and other Mac. Leave Trash contents outside the test alone. Run doctor on both Macs. Record results before any formula, skill or installer rollout. Review the first real cleanup separately.
+
+### Two-Mac trial results
+
+The 0.4.0 candidate at `7f9d616` passed the disposable trial on macOS 27.3 and 27.2.1. One Mac used the isolated wheel and the other used a temporary, hash-checked source export over SSH. Both installed CLIs remained at 0.3.1. The test used ten synthetic files and a v1 workspace. Each Mac independently verified the guide, manifest and fixture hashes before and after the trial.
+
+- **Local eviction in both directions.** On the first Mac a 2 MiB file became a zero-block placeholder. On the second Mac the same test with a different 1 MiB file also released all its allocated blocks. In each direction, the opposite Mac retained its original resident file, inode and allocation before any content read. Both downloads restored through the native iCloud download API with matching SHA-256. Volume free space fluctuated independently. Use per-file allocation for this check.
+- **Protections.** Finder confirmed Keep Downloaded on a file and a separate ancestor directory on the first Mac. Both groups were excluded even with exact selection. The nested file had no pin attribute of its own. The opposite Mac independently considered both groups eligible. Recent edits, an opaque package, unclassified assets, the guide, manifest and docs stayed excluded.
+- **Interruption.** A changed scratch file invalidated the plan. A held-open middle file produced done, interrupted and skipped across three groups. Retrying the old ID failed. A new preview omitted the evicted file without rehydrating it. The recovered bytes matched.
+- **Scratch and retirement.** An unreviewed output directory required explicit selection. Finder Put Back recovered the exact 1 KiB test file with its original inode and hash. The second Mac's output stayed empty. Both diagnostics passed. Both Macs confirmed the synthetic workspace and temporary plan state were gone after test teardown.
+
+No live provider failure or conflict was induced. Those refusal cases remain simulated. Recheck the pin behavior after platform changes. Review the first real selection and dependencies separately before applying. Release and installer changes remain separate work.
