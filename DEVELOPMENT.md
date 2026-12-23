@@ -75,9 +75,9 @@ An existing plain parent with a regular guide, output, a Git checkout and linked
 - **Cloud delivery.** Directory entries arrived before some contents were available. Compare actual bytes for the approved transfer and allow time for the receiving side to settle. The archive check compared the file inventory, verified ZIP integrity and resolved the index to its members. Keep the original when a derived copy has been redacted.
 - **Regression coverage.** The new existing-parent test exercises refusal to replace a guide, explicit operator preparation, a links-only plan, local edits, a repeated preview and rollback after a later shared edit. The test uses isolated folders and a local Git fixture. It does not require access to cloud storage.
 
-## 0.4.0 manual storage candidate
+## 0.4.0 manual storage
 
-The layout supplies default policy. Existing projects keep version 1. See [manual local storage](SPEC.md#9-manual-local-storage) for the optional version 2 fields and review boundary. The implementation separates classification, local review records and native actions. There is no scheduled cleanup or service. The formula still targets the previous release.
+The layout supplies default policy. Existing projects keep version 1. See [manual local storage](SPEC.md#9-manual-local-storage) for the optional version 2 fields and review boundary. The implementation separates classification, local review records and native actions. There is no scheduled cleanup or service. The 0.4.0 formula packages the tested source at `88c6f0e`.
 
 ### Candidate verification
 
@@ -101,4 +101,4 @@ The 0.4.0 candidate at `7f9d616` passed the disposable trial on macOS 27.3 and 2
 - **Interruption.** A changed scratch file invalidated the plan. A held-open middle file produced done, interrupted and skipped across three groups. Retrying the old ID failed. A new preview omitted the evicted file without rehydrating it. The recovered bytes matched.
 - **Scratch and retirement.** An unreviewed output directory required explicit selection. Finder Put Back recovered the exact 1 KiB test file with its original inode and hash. The second Mac's output stayed empty. Both diagnostics passed. Both Macs confirmed the synthetic workspace and temporary plan state were gone after test teardown.
 
-No live provider failure or conflict was induced. Those refusal cases remain simulated. Recheck the pin behavior after platform changes. Review the first real selection and dependencies separately before applying. Release and installer changes remain separate work.
+No live provider failure or conflict was induced. Those refusal cases remain simulated. Recheck the pin behavior after platform changes. Review the first real selection and dependencies separately before applying.

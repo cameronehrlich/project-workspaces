@@ -64,11 +64,11 @@ Once the shared project list arrives, run `project setup my-app` on the other Ma
 
 ## Review storage on this Mac
 
-In the 0.4 source build, start with `project storage --all` and use `project storage paper-plane` for details. Existing projects use safe defaults. No schedule or manifest edit is required.
+Start with `project storage --all` and use `project storage paper-plane` for details. Existing projects use safe defaults. No schedule or manifest edit is required.
 
 ```sh
 project clean paper-plane --target 2GB
 project clean paper-plane --output --group run-001
 ```
 
-These are two independent previews. The first selects local iCloud downloads. The second selects disposable scratch for macOS Trash. Each prints a time-limited apply command when actionable. Read [the storage policy and recovery steps](SPEC.md#9-manual-local-storage) before applying. The [two-Mac trial](DEVELOPMENT.md#two-mac-trial-results) passed. The 0.3.1 formula does not include these commands.
+These are two independent previews. The first selects local iCloud downloads. The second selects disposable scratch for macOS Trash. Each prints a time-limited apply command when actionable. Read [the storage policy and recovery steps](SPEC.md#9-manual-local-storage) before applying. These commands require 0.4.0 or later. Local iCloud download removal requires the system Swift toolchain. See [the two-Mac trial](DEVELOPMENT.md#two-mac-trial-results).
