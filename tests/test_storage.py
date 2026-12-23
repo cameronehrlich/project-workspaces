@@ -1,6 +1,8 @@
+import io
 import json
 import os
 import time
+from contextlib import redirect_stderr
 from unittest.mock import patch
 
 from support import Workspace, definition
@@ -22,6 +24,7 @@ class Storage(Workspace):
         self.evict = self.enterContext(
             patch.object(ops, "evict", return_value="pending")
         )
+        self.session = self.enterContext(patch.object(ops, "eviction_session"))
         self.busy = self.enterContext(patch.object(ops, "check_busy"))
         self.apple = self.enterContext(
             patch.object(ops, "apple", side_effect=lambda rows: ["ok"] * len(rows))
@@ -284,7 +287,7 @@ class Storage(Workspace):
         p.touch()
         g = Group(p, p.name, "archive", {p: stamp(p.stat())})
         with self.assertRaises(Problem):
-            self.real_evict(g)
+            self.real_evict(g, self.fail)
 
     real_evict = staticmethod(ops.evict)
 
@@ -380,9 +383,13 @@ class Storage(Workspace):
         self.provider()
         p = self.make("archive/demo/a")
         g = Group(p, "archive/demo", "archive", {p: stamp(p.stat())})
-        self.apple.side_effect = lambda rows, apply: ["provider error"]
+
+        def refuse(items):
+            self.assertEqual(items, [(p, stamp(p.stat()))])
+            raise ops.interrupted()
+
         with self.assertRaisesRegex(Problem, "interrupted"):
-            self.real_evict(g)
+            self.real_evict(g, refuse)
         self.trash.assert_not_called()
         self.assertTrue(p.exists())
 
@@ -567,3 +574,99 @@ class Storage(Workspace):
         self.assertGreater(result["projects"][0]["storage"]["local_bytes"], 0)
         self.assertEqual(result["projects"][0]["storage"]["eligible_bytes"], 0)
         self.apple.assert_not_called()
+
+    def test_stream_rechecks_busy_and_new_links_between_groups(self):
+        self.provider()
+        for key in "abc":
+            self.make(f"archive/{key}/data")
+        key = self.key()
+        nested = self.out / "nested"
+        nested.mkdir()
+
+        def introduce_link(*_):
+            (nested / ".consumer").symlink_to(self.shared / "archive/b/data")
+            return "done"
+
+        self.evict.side_effect = introduce_link
+        data = self.clean("--apply", key, status=1)
+        self.assertEqual(
+            [a["status"] for a in data["actions"]], ["done", "interrupted", "skipped"]
+        )
+        self.assertEqual(
+            [c.args[0].name for c in self.busy.call_args_list],
+            ["archive/a", "archive/b"],
+        )
+        self.evict.assert_called_once()
+        self.session.assert_called_once()
+        self.trash.assert_not_called()
+
+    def test_per_group_drift_vetoes(self):
+        self.provider()
+        self.make("archive/a/first")
+        path = self.make("archive/b/second")
+        for change in [
+            lambda: path.write_bytes(os.urandom(4096)),
+            lambda: self.policy(keep=["archive/b"]),
+        ]:
+            key = self.key()
+            self.evict.reset_mock()
+
+            def edit(*_, change=change):
+                change()
+                return "done"
+
+            self.evict.side_effect = edit
+            data = self.clean("--apply", key, status=1)
+            self.assertEqual(
+                [a["status"] for a in data["actions"]], ["done", "interrupted"]
+            )
+            self.evict.assert_called_once()
+        self.trash.assert_not_called()
+
+    def test_new_pin_stops_session_before_request(self):
+        self.provider()
+        self.make("archive/a/one")
+        last = self.make("archive/b/two")
+        self.make("archive/c/three")
+        key = self.key()
+        self.evict.side_effect = self.real_evict
+        send = self.session.return_value.__enter__.return_value
+        with patch.object(
+            ops, "pinned", side_effect=lambda p: send.called and p == last.parent
+        ):
+            d = self.clean("--apply", key, status=1)
+        self.assertEqual(
+            [a["status"] for a in d["actions"]], ["pending", "interrupted", "skipped"]
+        )
+        send.assert_called_once()
+        self.trash.assert_not_called()
+
+    def test_apply_progress_and_session_scope(self):
+        self.provider()
+        for letter in "abc":
+            self.make(f"archive/{letter}/one")
+        self.clean("--progress", status=2)
+        for progress in [(), ("--progress",)]:
+            self.session.reset_mock()
+            self.busy.reset_mock()
+            self.evict.reset_mock()
+            self.evict.side_effect = ["done", "done", "pending"]
+            stream = io.StringIO()
+            with redirect_stderr(stream):
+                data = self.clean("--apply", self.key(), *progress)
+            self.assertEqual(bool(stream.getvalue()), bool(progress))
+            if progress:
+                self.assertIn("Processed 3/3", stream.getvalue())
+                self.assertNotIn("archive", stream.getvalue())
+            self.assertEqual(data["actions"][-1]["status"], "pending")
+            self.session.assert_called_once()
+            self.assertEqual(self.busy.call_count, 3)
+            self.assertEqual(self.evict.call_count, 3)
+            send = self.session.return_value.__enter__.return_value
+            for call in self.evict.call_args_list:
+                self.assertIs(call.args[1], send)
+        self.session.reset_mock()
+        (self.out / "demo").touch()
+        self.age_output()
+        self.clean("--apply", self.key("--output", "--group", "demo"))
+        self.session.assert_not_called()

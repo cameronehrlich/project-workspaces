@@ -110,3 +110,17 @@ The only manifest version is 1. Storage rules are optional. The experimental sec
 Inventory walks the metadata of resident package contents and hidden files even for excluded groups. Symlinks count once and never expand the measurement to external targets. Offline directory placeholders report their local allocation and a gap for unavailable internal sizes. The command does not hydrate them to populate totals. With a cloud-only workspace definition the scanner reports sizes but withholds eligibility.
 
 The seven-day minimum applies only to local output Trash. Every iCloud download still needs current provider confirmation at preview and apply. An older successful upload cannot authorize a modified file. The CLI never deletes shared files.
+
+## 0.4.2 cleanup performance and safety
+
+A cloud apply starts one short-lived eviction helper after the read-only inventory. Python sends one group at a time over a private socket pair. The helper confirms the request number and file count only after the last successful operation. A failed request, invalid response or timeout stops the run. An interruption can leave some downloads removed. Inspect local state and preview again. There is no listener, service, speculative queue or automatic retry.
+
+The link scan uses directory entry types to avoid repeated metadata queries for ordinary files. Every group still gets fresh checks for open files, workspace identity, policy, inbound links, group membership and pins. Neither an open-file snapshot nor an upload result is reusable between groups. Swift checks the current iCloud state, package ancestors and exact file identity at each operation. Local output uses the separate Trash path. Avoid concurrent writers and inspect partial results.
+
+### Reproducing the comparison
+
+Use a fresh disposable project on two Macs. Verify the original bytes on both before exercising download removal in either direction. Use two equivalent batches of ten archive groups containing two resident 32 KiB files each. Time apply with a fresh preview per batch. Repeat in reverse order to expose provider variability. Keep the other device's copies resident and restore the test downloads before comparing all bytes. Never benchmark on real project data.
+
+The 51-file fixture included those batches, three interruption groups, protected and unclassified files, documentation, the guide and manifest. Each normal batch released all 655,360 allocated bytes. On one Mac, 0.4.1 took 81.8 seconds and the candidate took 28.9 seconds. On the other, the first comparison was 13.2 versus 10.1 seconds. With the final wheel first, the latter Mac took 11.2 seconds on 0.4.2 and 10.9 seconds on 0.4.1. These small samples include variable provider latency. The repeatable improvement is one eviction helper launch per plan instead of one per group.
+
+On both Macs, an open file in the middle group interrupted the plan and left the last group untouched. The previous plan failed on retry, and a fresh preview completed the remaining groups. Each device retained all 51 original files while the other removed local downloads. Restored bytes matched on both. The native helper rejected an intentionally stale timestamp and left the next file alone. Provider conflicts and protocol failures were simulated. The suite includes 104 tests and a separate offline installed-command check.

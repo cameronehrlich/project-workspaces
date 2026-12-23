@@ -56,11 +56,28 @@ func check(_ item: Item) throws -> String {
   return "ok"
 }
 
-let input = try JSONDecoder().decode(
-  [Item].self, from: FileHandle.standardInput.readDataToEndOfFile())
-for item in input {
-  let result = (try? check(item)) ?? "provider error"
-  print(result)
-  fflush(stdout)
-  if evict && result != "ok" { break }
+struct Batch: Decodable {
+  let id: Int
+  let items: [Item]
+}
+
+let decoder = JSONDecoder()
+if evict {
+  var next = 1
+  while let line = readLine() {
+    guard let batch = try? decoder.decode(Batch.self, from: Data(line.utf8)),
+          batch.id == next, !batch.items.isEmpty else { exit(1) }
+    for item in batch.items {
+      guard autoreleasepool(invoking: { try? check(item) }) == "ok" else { exit(1) }
+    }
+    print("ok \(next) \(batch.items.count)")
+    fflush(stdout)
+    next += 1
+  }
+} else {
+  let input = try decoder.decode(
+    [Item].self, from: FileHandle.standardInput.readDataToEndOfFile())
+  for item in input {
+    print((try? check(item)) ?? "provider error")
+  }
 }

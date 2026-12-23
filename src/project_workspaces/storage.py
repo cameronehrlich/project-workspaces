@@ -2,7 +2,10 @@
 
 import re
 import shutil
+import sys
+import time
 from collections import Counter
+from contextlib import nullcontext
 
 from . import storage_ops as ops
 from . import storage_plan as plans
@@ -14,6 +17,8 @@ from .workspace import identity
 
 
 def validate_args(args):
+    if args.progress and not args.apply:
+        raise Problem("usage", "Use --progress with --apply.")
     if args.apply is not None and (
         not re.fullmatch("[0-9a-f]{24}", args.apply)
         or args.group
@@ -155,6 +160,29 @@ def actions(item, selected, options, report):
         )
 
 
+def recheck(ws, group, report):
+    """Rebuild the group from disk immediately before its native operation."""
+    ops.check_busy(group)
+    current, project = layout(ws.shared.parent, ws.slug, report)
+    check(
+        current.parents == ws.parents
+        and current.original == ws.original
+        and current.definition == ws.definition
+    )
+    output = group.kind == "output"
+    base = ws.local / "output" if output else ws.shared
+    check(identity(group.path.parent)[0] == ws.parents[base][0])
+    fresh = Group(group.path, group.name, group.kind)
+    scan_group(
+        fresh,
+        set(),
+        inbound(current, project),
+        () if output else project.storage.keep,
+        ws.parents[base][0],
+    )
+    check(not fresh.reason and fresh.members == group.members)
+
+
 def execute(ws, args, selected, options, report, item):
     preflight = Report("doctor")
     doctor(ws.shared.parent, args, preflight)
@@ -169,32 +197,41 @@ def execute(ws, args, selected, options, report, item):
     for action in report.actions:
         action["status"] = "skipped"
     try:
-        for group, action in zip(selected, report.actions, strict=True):
-            action["status"] = "interrupted"
-            ops.check_busy(group)
-            current, project = layout(ws.shared.parent, ws.slug, report)
-            check(
-                current.parents == ws.parents
-                and current.original == ws.original
-                and current.definition == ws.definition
+        progress = args.progress or not args.json
+        next_update = 0
+        cloud = options["mode"] == "cloud"
+        if progress:
+            print(
+                f"Applying {len(selected)} groups ({size(item['selected_bytes'])})",
+                file=sys.stderr,
+                flush=True,
             )
-            fresh = Group(group.path, group.name, group.kind)
-            scan_group(
-                fresh,
-                set(),
-                inbound(current, project),
-                (),
-                identity(group.path.parent)[0],
-            )
-            check(not fresh.reason and fresh.members == group.members)
-            if group.kind == "output":
-                action["status"] = ops.trash(ws, group)
-            else:
-                action["status"] = ops.evict(group)
-                after = sum(p.lstat().st_blocks * 512 for p, _ in ops.resident(group))
-                item["released_allocation_bytes"] += max(0, group.local - after)
-            if action["status"] == "done":
-                item["completed_bytes"] += group.local
+        with ops.eviction_session() if cloud and selected else nullcontext() as send:
+            for index, (group, action) in enumerate(
+                zip(selected, report.actions, strict=True), 1
+            ):
+                action["status"] = "interrupted"
+                recheck(ws, group, report)
+                if group.kind == "output":
+                    action["status"] = ops.trash(ws, group)
+                else:
+                    action["status"] = ops.evict(group, send)
+                    after = sum(
+                        p.lstat().st_blocks * 512 for p, _ in ops.resident(group)
+                    )
+                    item["released_allocation_bytes"] += max(0, group.local - after)
+                if action["status"] == "done":
+                    item["completed_bytes"] += group.local
+                if progress and (
+                    index == len(selected) or time.monotonic() >= next_update
+                ):
+                    print(
+                        f"Processed {index}/{len(selected)} groups, "
+                        f"{size(item['completed_bytes'])} completed of {size(item['selected_bytes'])}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    next_update = time.monotonic() + 2
         if options["reviewed"]:
             folder = ws.local / "output"
             check(identity(folder) == ws.parents[folder] and not any(folder.iterdir()))

@@ -4,9 +4,12 @@ import ctypes
 import json
 import os
 import pwd
+import socket
 import stat
 import subprocess
 import sys
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from .manifest import Problem, default_root
@@ -21,10 +24,8 @@ def resident(group):
     ]
 
 
-def apple(items, *, apply=False):
-    if sys.platform != "darwin":
-        return []
-    rows = [
+def rows(items):
+    return [
         {
             "path": str(p),
             "device": s[0],
@@ -35,18 +36,27 @@ def apple(items, *, apply=False):
         }
         for p, s in items
     ]
+
+
+def native(mode):
+    return ["/usr/bin/swift", str(Path(__file__).with_name("cloud.swift")), mode]
+
+
+def environment():
+    return {"PATH": "/usr/bin:/bin", "HOME": str(Path.home())}
+
+
+def apple(items):
+    if sys.platform != "darwin":
+        return []
     try:
         proc = subprocess.run(
-            [
-                "/usr/bin/swift",
-                str(Path(__file__).with_name("cloud.swift")),
-                "evict" if apply else "check",
-            ],
-            input=json.dumps(rows).encode(),
+            native("check"),
+            input=json.dumps(rows(items)).encode(),
             check=False,
             capture_output=True,
             timeout=300,
-            env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home())},
+            env=environment(),
         )
     except (OSError, subprocess.TimeoutExpired):
         return []
@@ -55,6 +65,60 @@ def apple(items, *, apply=False):
         if not proc.returncode
         else []
     )
+
+
+def interrupted():
+    return Problem(
+        "eviction_stopped",
+        "Download removal interrupted. Inspect storage for partial completion.",
+    )
+
+
+@contextmanager
+def eviction_session():
+    """One private channel per apply. Never queue a future group or replay a request."""
+    if sys.platform != "darwin":
+        raise interrupted()
+    client, child = socket.socketpair()
+    with client, child:
+        proc = subprocess.Popen(
+            native("evict"),
+            stdin=child,
+            stdout=child,
+            stderr=subprocess.DEVNULL,
+            env=environment(),
+        )
+        child.close()
+        try:
+            with client.makefile("rb") as replies:
+                sequence = 0
+
+                def send(items):
+                    nonlocal sequence
+                    sequence += 1
+                    request = json.dumps({"id": sequence, "items": rows(items)})
+                    try:
+                        deadline = time.monotonic() + 300
+                        client.settimeout(300)
+                        client.sendall(request.encode() + b"\n")
+                        client.settimeout(max(0, deadline - time.monotonic()))
+                        expected = f"ok {sequence} {len(items)}\n".encode()
+                        if replies.readline(64) != expected:
+                            raise interrupted()
+                    except OSError:
+                        raise interrupted() from None
+
+                yield send
+            try:
+                client.shutdown(socket.SHUT_WR)
+                if proc.wait(timeout=5):
+                    raise interrupted()
+            except (OSError, subprocess.TimeoutExpired):
+                raise interrupted() from None
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
 
 
 def attributes(path):
@@ -118,7 +182,7 @@ def check_cloud(groups):
         for g in owners:
             g.block("native check unavailable")
         return
-    for g, result in zip(owners, results):
+    for g, result in zip(owners, results, strict=True):
         if result != "ok":
             g.block(result)
 
@@ -145,19 +209,14 @@ def check_busy(group):
         raise Problem("busy", "Close files in the group before cleanup.")
 
 
-def evict(group):
+def evict(group, send):
     check(
         group.kind in ("assets", "archive")
         and group.path.is_relative_to(default_root())
     )
     files = resident(group)
     check(not has_pin(group))
-    results = apple(files, apply=True)
-    if len(results) != len(files) or any(v != "ok" for v in results):
-        raise Problem(
-            "eviction_stopped",
-            "Download removal interrupted. Inspect storage for partial completion.",
-        )
+    send(files)
     pending = False
     for path, old in files:
         current = path.lstat()

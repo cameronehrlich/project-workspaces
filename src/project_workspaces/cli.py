@@ -101,6 +101,11 @@ def parser():
                 help="Preview all eligible output after reviewing this output directory.",
             )
             command.add_argument(
+                "--progress",
+                action="store_true",
+                help="Show apply progress on stderr even with --json.",
+            )
+            command.add_argument(
                 "--apply",
                 metavar="PLAN_ID",
                 help="Apply a matching preview on this Mac. No other selection options.",

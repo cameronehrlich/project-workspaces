@@ -72,3 +72,5 @@ project clean paper-plane --output --group run-001
 ```
 
 These are two independent previews. The first selects local iCloud downloads. The second selects disposable scratch for macOS Trash. Each prints a time-limited apply command when actionable. Read [the storage policy and recovery steps](SPEC.md#9-manual-local-storage) before applying. Use 0.4.1 or later for optional storage rules in v1. Protected groups count toward storage. Current, fully uploaded downloads can qualify immediately. The seven-day hold applies only to moving local output to Trash. Local iCloud download removal requires the system Swift toolchain. See [the two-Mac trial](DEVELOPMENT.md#two-mac-trial-results).
+
+Starting in 0.4.2, applying a plan shows group progress and completed bytes. For scripts, use `--json --progress` to keep the final JSON on stdout and progress on stderr. A single Swift helper handles one cloud apply and exits afterward. Each group still gets fresh safety checks.

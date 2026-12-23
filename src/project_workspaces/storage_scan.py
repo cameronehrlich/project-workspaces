@@ -1,5 +1,6 @@
 """Metadata only. Directory groups are indivisible for selection, never for cloud removal."""
 
+import os
 import stat
 import time
 from dataclasses import dataclass, field
@@ -116,29 +117,34 @@ def inbound(ws, project):
     }
 
     def visit(folder):
-        for p in folder.iterdir():
-            if (
-                (folder == ws.local and p.name in skip)
-                or p.name.startswith(".")
-                and not p.is_symlink()
-            ):
-                continue
-            if p.is_symlink():
-                try:
-                    targets.add(p.resolve())
-                except RuntimeError:
-                    raise Problem(
-                        "link_cycle", "Review cyclic workspace links."
-                    ) from None
-            elif (
-                p.is_dir()
-                and not getattr(p.lstat(), "st_flags", 0) & DATALESS
-                and p.suffix.lower() not in PACKAGES
-                and inspect(p / ".git") is None
-                and p.name not in {"node_modules", "build", "dist"}
-                and not p.is_mount()
-            ):
-                visit(p)
+        # Re-enumerate every time. Use the directory entry type to skip ordinary
+        # files without multiple metadata calls per file. Never cache link targets.
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                if folder == ws.local and entry.name in skip:
+                    continue
+                if entry.is_symlink():
+                    try:
+                        targets.add(Path(entry.path).resolve())
+                    except RuntimeError:
+                        raise Problem(
+                            "link_cycle", "Review cyclic workspace links."
+                        ) from None
+                elif (
+                    not entry.name.startswith(".")
+                    and entry.name not in {"node_modules", "build", "dist"}
+                    and entry.is_dir(follow_symlinks=False)
+                ):
+                    p = Path(entry.path)
+                    info = p.lstat()
+                    check(stat.S_ISDIR(info.st_mode))
+                    if (
+                        not getattr(info, "st_flags", 0) & DATALESS
+                        and p.suffix.lower() not in PACKAGES
+                        and inspect(p / ".git") is None
+                        and not p.is_mount()
+                    ):
+                        visit(p)
 
     visit(ws.local)
     return targets
