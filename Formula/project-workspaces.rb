@@ -1,9 +1,9 @@
 class ProjectWorkspaces < Formula
   desc "Set up local Git checkouts and shared project files across Macs"
   homepage "https://github.com/cameronehrlich/project-workspaces"
-  url "https://github.com/cameronehrlich/project-workspaces/archive/88c6f0efe703b0348b58ba016b6a3e187ea2c8d5.tar.gz"
-  version "0.4.0"
-  sha256 "e11c4d410bbd0028e2118bc8435a4162305e020bc8ea375501f0e59567bb4eb6"
+  url "https://github.com/cameronehrlich/project-workspaces/archive/be0207d7d561450c8daba4761c59fb6e14827a87.tar.gz"
+  version "0.4.1"
+  sha256 "730b076937d62cf47ab10a5c04a453b0a68f69a1439089a2b29987efc8c64285"
   license "MIT"
 
   depends_on "python@3.14"
