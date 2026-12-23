@@ -1,6 +1,6 @@
 ---
 name: project-workspaces
-description: Audit a Project Workspaces layout, plan adoption for a legacy project, repair approved file placement and references, or verify and report a two-Mac handoff. Use for project migration or workspace drift across local Git checkouts and shared documents.
+description: Audit a Project Workspaces layout, plan adoption for a legacy project, repair approved file placement and references, review local storage, or verify and report a two-Mac handoff. Use for project migration or workspace drift across local Git checkouts and shared documents.
 ---
 
 # Project Workspaces
@@ -50,3 +50,9 @@ For an approved transfer, compare an inventory of relative paths and content has
 - Capture `project verify SLUG --file docs/FILE --json` independently on the intended source. Repeat `--file` for each approved active document. The shared guide, manifest and declared Git revisions are included by default. Use a trusted connection only when permitted.
 - Run the same selection on the receiving Mac with `--against RECEIPT` or `--against -` for a fresh capture streamed through stdin. Check both timestamps, exit status, optional skips and local edits. A missing reference leaves delivery unverified. A match covers only the selected bytes and commits. Never fetch, reset or change branches to force a match.
 - Use `project report SLUG --json` with the same verification options. Use `--before AUDIT` for an earlier inventory of this parent. Record reviewed moves with `--moved FROM TO` and repeat `--retained NOTE`, `--exception NOTE` and `--rollback NOTE` as needed. Distinguish observations from operator notes. Keep reports private and omit credentials, customer details and sensitive paths. If commands are missing, report the installed version and the checks still needed.
+
+## Storage review
+
+Use `project storage SLUG --json` for read-only inventory when supported. Check exclusions, partial estimates, Finder pins, active jobs and independent receipt. A clean doctor result cannot confirm all readers or recoverability. Distinguish local block estimates from expected free space.
+
+Only request a `clean` preview when local plan storage is in scope. Keep iCloud download removal and local output Trash separate. Review legacy scratch for unique work. Never mark it reviewed or apply a plan without explicit approval for that scope and Mac. Re-preview changed selections. Do not substitute deletion, change pins, empty Trash or run cleanup as part of setup, migration or handoff.

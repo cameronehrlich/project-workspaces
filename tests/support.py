@@ -62,7 +62,11 @@ class Workspace(unittest.TestCase):
         data = json.loads(output)
         self.assertEqual(data["schema_version"], 1)
         self.assertEqual(data["command"], args[0])
-        self.assertIs(data["dry_run"], "--dry-run" in args)
+        self.assertIs(
+            data["dry_run"],
+            "--dry-run" in args
+            or (args[0] == "clean" and "--apply" not in args and status != 2),
+        )
         for key in ("projects", "actions", "findings"):
             self.assertIsInstance(data[key], list)
         return data

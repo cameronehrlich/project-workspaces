@@ -25,10 +25,17 @@ class Repository:
 
 
 @dataclass(frozen=True)
+class Storage:
+    keep: tuple[str, ...] = ()
+    on_demand: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Project:
     slug: str
     name: str
     repositories: dict[str, Repository]
+    storage: Storage = Storage()
 
 
 def default_root():
@@ -117,6 +124,37 @@ def valid_key(key):
     )
 
 
+def parse_storage(data):
+    require(isinstance(data, dict) and data.keys() <= {"keep", "on_demand"})
+    seen = set()
+    for paths in data.values():
+        require(isinstance(paths, list))
+        for path in paths:
+            require(
+                isinstance(path, str)
+                and path.isprintable()
+                and len(path.encode()) <= 1024
+            )
+            parts = path.split("/")
+            require(len(parts) >= 2 and parts[0] in {"assets", "archive"})
+            require(
+                all(
+                    part
+                    and part == part.strip()
+                    and not part.startswith((".", "-"))
+                    and not set(part) & set(":*?[]\\")
+                    and len(part.encode()) <= 255
+                    for part in parts
+                )
+            )
+            key = normalized(path)
+            require(key not in seen)
+            seen.add(key)
+    for path in data.get("on_demand", []):
+        require("restricted" not in normalized(path).split("/"))
+    return Storage(**{k: tuple(v) for k, v in data.items()})
+
+
 def parse_manifest(text, slug):
     check_slug(slug)
     try:
@@ -125,13 +163,13 @@ def parse_manifest(text, slug):
         raise Problem(
             "invalid_manifest", "Fix the JSON syntax in project.json."
         ) from None
-    require(
-        isinstance(data, dict)
-        and set(data) == {"version", "slug", "name", "repositories"}
-    )
-    require(
-        type(data["version"]) is int and data["version"] == 1 and data["slug"] == slug
-    )
+    require(isinstance(data, dict) and type(data.get("version")) is int)
+    fields = {"version", "slug", "name", "repositories"}
+    require(data["version"] in (1, 2))
+    if data["version"] == 2:
+        fields.add("storage")
+    require(set(data) == fields and data["slug"] == slug)
+    storage = parse_storage(data.get("storage", {}))
     name = data["name"]
     require(isinstance(name, str) and name.strip() and name.isprintable())
     require(isinstance(data["repositories"], dict))
@@ -141,7 +179,7 @@ def parse_manifest(text, slug):
         require(valid_key(key) and normalized(key) not in seen)
         seen.add(normalized(key))
         repos[key] = parse_repository(item)
-    return Project(slug, name, repos)
+    return Project(slug, name, repos, storage)
 
 
 def read_file(path):

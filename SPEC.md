@@ -39,11 +39,11 @@ Use this layout even for one repository. A new project can start with just the t
 | Reproducible exports, test results and scratch files | Local `output/` |
 | Credentials, live databases, service state, restricted records and machine caches | Their existing Keychain, service or approved storage |
 
-Deleting all of `output/` should cost only the time to regenerate it. Existing folders may contain unique evidence. Review their contents before adopting this rule. The CLI never deletes existing project material.
+Deleting all of `output/` should cost only the time to regenerate it. Existing folders may contain unique evidence. Review their contents before adopting this rule. Only an explicitly applied output plan can send disposable entries to macOS Trash. Shared data never goes to Trash.
 
 ## 3. The manifest
 
-Keep one UTF-8 `project.json` per shared project folder. All four top-level fields are required. Use `project init` and `project add` to register repositories. Hand editing is optional. Use a string for a required checkout on the remote default branch and an object for exceptions.
+Keep one UTF-8 `project.json` per shared project folder. Version 1 requires exactly the four top-level fields below. Use `project init` and `project add` to register repositories. Hand editing is optional. Use a string for a required checkout on the remote default branch and an object for exceptions.
 
 ```json
 {
@@ -64,7 +64,7 @@ Keep one UTF-8 `project.json` per shared project folder. All four top-level fiel
 }
 ```
 
-- `version` is the integer 1. The `slug` matches the shared directory and uses lowercase ASCII letters, digits and single separating hyphens. `name` is a nonempty display name.
+- `version` defaults to the integer 1 in new projects. Version 2 also requires a `storage` object as described in section 9. The `slug` matches the shared directory and uses lowercase ASCII letters, digits and single separating hyphens. `name` is a nonempty display name.
 - `repositories` maps a local directory name to a GitHub `owner/repo` string or an object. In an object, `repo` is required, `branch` is an optional Git branch name and `optional` is a Boolean that defaults to false. An empty map is valid.
 - `branch` selects the initial working branch for a **new clone only**. If omitted, use the remote default. Fail if the named remote branch is missing, even if a tag matches. Never change GitHub settings or switch an existing checkout.
 - Reject duplicate keys, unknown fields or versions, invalid types, unsafe Git arguments, URLs, credentials and executable instructions. Validate local names as single visible path components. Reject path escapes, case or Unicode collisions and reserved names (`shared`, `output`, `AGENTS.md`) at the workspace root.
@@ -81,6 +81,10 @@ Keep one UTF-8 `project.json` per shared project folder. All four top-level fiel
 | `project audit <folder> [--json]` | Inventory a local parent, including a legacy name, without requiring shared storage. Run local diagnostics when the definition is available. |
 | `project verify <slug> [--file docs/FILE] [--against RECEIPT] [--json]` | Capture selected hashes and Git commits. Supply a second capture for comparison. |
 | `project report <slug> [verify options] [--before AUDIT] [--moved FROM TO] [--retained NOTE] [--exception NOTE] [--rollback NOTE]` | Combine verification, inventory, optional top-level changes and separately labeled operator notes. |
+| `project storage SLUG` or `project storage --all` | Inspect groups or summarize local allocations across projects. |
+| `project clean SLUG [--target 2GB] [--group NAME ...]` | Preview removal of eligible local iCloud downloads. |
+| `project clean SLUG --output [--group NAME ... or --reviewed]` | Preview moving approved disposable output to Trash. |
+| `project clean SLUG --apply PLAN_ID` | Recheck and execute the reviewed local selection. |
 | `project spec` | Print this release’s bundled specification offline. |
 | `project --version` | Print the installed CLI version. |
 
@@ -102,7 +106,7 @@ Keep one UTF-8 `project.json` per shared project folder. All four top-level fiel
 
 ### JSON and exit status
 
-`--json` requests structured output and suppresses prompts. It does not prevent writes. **Use both `--dry-run` and `--json` for a machine-readable preview.** Scripting and GUI clients should inspect structured fields rather than parse the human messages.
+`--json` requests structured output and suppresses prompts. It does not prevent writes. Use `--dry-run --json` for provisioning previews. For cleanup, `clean SLUG --json` previews by default and saves a local review record when a plan is available. Scripting and GUI clients should inspect structured fields rather than parse the human messages.
 
 Return one UTF-8 JSON object on stdout, including on failure for commands supporting JSON. Keep progress on stderr. Omit credentials, raw Git logs and file contents.
 
@@ -110,7 +114,7 @@ Return one UTF-8 JSON object on stdout, including on failure for commands suppor
 | --- | --- |
 | `schema_version`, `command`, `dry_run` | Integer `1`, subcommand name and Boolean preview flag. This version describes the response independently of the manifest. |
 | `projects` | Array of projects with `slug` and `status`. List distinguishes `available` from locally `present`. Provisioning reports `planned` for a valid preview and `ready` for success. Doctor uses `ready` on success. Audit uses `inventoried`. Verify and report use `captured` for local evidence or `matched` for a successful comparison. Use `blocked` for an error or `partial` if some changes were made before failure. |
-| `actions` | Ordered array for init, add and setup. Each entry identifies `kind` (`mkdir`, `write`, `update`, `link`, `clone`), `root` (`local` home or `shared` root), relative `path` and `status` (`planned`, `done`, `skipped`, `blocked`, `failed`). Include `key` and `repo` for registration updates, `target` for links and `repo` and requested `branch` for clones. A null branch means remote default. |
+| `actions` | Section 9 describes cleanup actions. For init, add and setup use an ordered array. Each entry identifies `kind` (`mkdir`, `write`, `update`, `link`, `clone`), `root` (`local` home or `shared` root), relative `path` and `status` (`planned`, `done`, `skipped`, `blocked`, `failed`). Include `key` and `repo` for registration updates, `target` for links and `repo` and requested `branch` for clones. A null branch means remote default. |
 | `findings` | Array of stable `code`, `severity` (`info`, `warning`, `error`) and `message` with affected `slug` and relative `path` when known. Include remediation for blockers. |
 
 Always emit all arrays, using `[]` when empty. Read-only commands have no actions. A preview never reports completed writes. Unchanged paths may be omitted. Use `skipped` for unselected optional clones and `blocked` for actions prevented by an error. Exit **0** for success, warnings or a valid preview, **1** for a validation or operational failure, and **2** for invalid command usage.
@@ -149,3 +153,34 @@ Pass the other Mac's fresh, trusted `project verify --json` capture to `--agains
 Report accepts an earlier successful `project audit --json` for the same folder via `--before`. It compares visible parent entries by name and type. Repeat note options to describe moves, retained paths, exceptions and recovery steps. These statements are operator evidence. The report never infers a move or deletion from a renamed entry. Without a peer capture, report flags delivery as unverified.
 
 Receipt inputs accept one UTF-8 JSON object up to 1 MiB each, from a regular file or `-` for standard input. Only one input may use standard input. Keep names, hashes and notes private. Exclude secrets and customer details. These commands write only to stdout.
+
+## 9. Manual local storage
+
+Use `project storage --all` to compare projects, then `project storage SLUG` to review groups. Both are read-only. Use Finder **Download Now** for missing offline essentials and **Keep Downloaded** if you need them to stay available. The tool never changes pins. Keep independent backups of irreplaceable files.
+
+### Defaults and optional overrides
+
+- Protect the guide, manifest, docs and skills. Keep restricted material, signing inputs, known linked dependencies and unknown locations out of cleanup. Record job inputs explicitly. Scanning local links cannot identify every reader, especially jobs and references inside Git.
+- Consider shared archive groups first, then explicitly approved assets. Require seven days since the newest file edit and positive native eligibility. Largest local allocation wins within a class. Edit time cannot establish last use. Verify receipt of recent migrations on the other Mac separately.
+- Select immediate archive and asset children, splitting `archive/artifacts`, `assets/marketing` and directories containing narrower rules into independent batches. Do not split opaque packages. Skip groups with unsafe links, checkouts, mounts, hard links, special files or protected content. Partial estimates omit skipped subtrees. No content scans, downloads to measure sizes, or use of repository build folders.
+- Count local blocks, logical size and cloud-only bytes separately. A target uses positive decimal B, KB, MB, GB or TB. Stop after the first whole group meeting the target. Report overshoot or shortfall. Shared blocks, compression and concurrent writes make actual free-space changes uncertain.
+
+Existing manifests need no edits. Upgrade every reader before opting into version 2. Change the version to 2 and add a fifth field like the following. Both lists are optional. Init still creates v1 and add preserves existing rules.
+
+```json
+"storage": {
+  "keep": ["assets/video/current", "archive/automation"],
+  "on_demand": ["assets/video"]
+}
+```
+
+Use literal shared-relative paths below `assets/` or `archive/`. Directory rules include descendants. No wildcards, traversal, hidden components or duplicate normalized paths. Keep and safety exclusions take precedence. Check warnings for unmatched rules. Overrides cannot grant permission to touch local output.
+
+### Preview, apply and recovery
+
+1. Inspect the workspace. For example, `project clean paper-plane --target 2GB` previews removal of downloads. Repeat `--group NAME` to narrow the preview to known eligible names. Review its actions and any jobs that use those paths. The default iCloud Drive Projects root is the only supported eviction provider. Other roots allow shared inventory only.
+2. For scratch use a separate `project clean paper-plane --output --group run-001`. Review existing output before bulk selection. Patches, scripts and symbols are review hints. Move anything unique separately. Only after reviewing the entire directory, use `--output --reviewed` and apply that plan to mark the local directory reviewed. Unsafe groups prevent that mark. Replacing the directory requires another review. Later `--output` previews can select ordinary scratch. No bulk action runs automatically.
+3. Use the printed `project clean paper-plane --apply PLAN_ID` alone within 15 minutes. Owner-only state under `~/.project-storage` retains the latest plan per project and mode. Plans bind the selection, policy, directories, identities and file metadata. Recheck workspace health, selected groups, open files and provider state. Stop on uncertainty, including a missing native helper. Avoid concurrent writers. Operations can stop partway through a group. Inspect storage again before retrying.
+4. Cloud mode requires macOS with Swift available. It checks upload, conflict, transfer and purgeability metadata, rejects observed pins and uses only Foundation local download eviction for resident regular files. A pending result means the local blocks may still be present. Use Finder **Download Now** to restore. Output mode uses only macOS Trash for immediate children of the real local output directory. Use **Put Back** while available. Trash retains disk space. The tool never empties it or falls back to permanent deletion.
+
+All storage commands accept `--json`. An inspected project includes byte totals, per-group reasons and a partial-estimate flag. Cleanup includes selected bytes, target differences if applicable, and a plan ID for actionable previews. Ordered actions identify the kind (`evict` or `trash`), relative path, root, bytes and status (`planned`, `skipped`, `blocked`, `interrupted`, `pending` or `done`). Check findings even on partial success. Completed bytes, observed released allocation and the change in volume free space measure different things.

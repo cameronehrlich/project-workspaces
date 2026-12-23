@@ -54,6 +54,18 @@ def verify(binary, expected):
         assert not output.exists()
         assert run("setup", "demo", "--json")["actions"][0]["status"] == "done"
         assert output.is_dir()
+        test_file = output / "sample"
+        test_file.write_text("disposable")
+        assert (
+            run("storage", "--all", "--json")["projects"][0]["storage"]["output_bytes"]
+            > 0
+        )
+        preview = run("clean", "demo", "--output", "--group", "sample", "--json")
+        assert preview["dry_run"] and preview["actions"][0]["kind"] == "trash"
+        assert (
+            test_file.read_text() == "disposable" and preview["projects"][0]["plan_id"]
+        )
+        test_file.unlink()
         assert run("doctor", "demo", "--json")["projects"][0]["status"] == "ready"
         assert (
             run("add", "demo", "example/app", "--optional", "--dry-run", "--json")[

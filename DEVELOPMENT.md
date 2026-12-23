@@ -74,3 +74,20 @@ An existing plain parent with a regular guide, output, a Git checkout and linked
 - **Two link bases.** A Markdown link can work from the actual document and fail through a compatibility path. Test both. Use workspace-relative instructions for destinations outside the shared tree if a portable relative link is impossible.
 - **Cloud delivery.** Directory entries arrived before some contents were available. Compare actual bytes for the approved transfer and allow time for the receiving side to settle. The archive check compared the file inventory, verified ZIP integrity and resolved the index to its members. Keep the original when a derived copy has been redacted.
 - **Regression coverage.** The new existing-parent test exercises refusal to replace a guide, explicit operator preparation, a links-only plan, local edits, a repeated preview and rollback after a later shared edit. The test uses isolated folders and a local Git fixture. It does not require access to cloud storage.
+
+## 0.4.0 manual storage candidate
+
+The layout supplies default policy. Existing projects keep version 1. See [manual local storage](SPEC.md#9-manual-local-storage) for the optional version 2 fields and review boundary. The implementation separates classification, local review records and native actions. There is no scheduled cleanup or service. The formula still targets the previous release.
+
+### Candidate verification
+
+The MacBook passed 89 tests on Python 3.14, Python lint and formatting, Swift format lint and the offline installed-wheel check. The wheel contains both the specification and the native helper. Read-only checks on two existing MacBook projects used temporary plan storage. The native metadata query accepted eight groups on one project and none on the other. A 2 GB preview correctly stopped short. Neither output preview selected anything. A live open-file check distinguished an open disposable file from a closed one. Tests simulate eviction, Trash, conflicts, refusal and interruption. No live download was removed and no original went to Trash.
+
+The Swift helper needs the system Swift toolchain. Missing or inconclusive native evidence excludes candidates. Darwin attribute names are an additional veto. Their absence alone cannot establish that Finder pinning is off. A local scan cannot certify every automation dependency. File checks and native calls are separate operations. Perform cleanup while writers are idle.
+
+### Required disposable trial before rollout
+
+1. Use a fresh, uniquely named test workspace with synthetic data on two Macs. Leave installed clients and existing manifests alone. Give each test batch its own archive child. Include a recently edited file and old files with known hashes. Confirm independent receipt before continuing.
+2. Use Finder to keep one file and one entire parent downloaded. Include an opaque package. Confirm direct and inherited pins, package contents, the recent file and files with unresolved upload status stay excluded. If a pinned item appears eligible, stop before apply and fix the provider guard.
+3. On one Mac only, preview one eligible test batch by exact group and apply the printed ID. Check the local placeholder via metadata before reading it. Verify the other Mac retains identical bytes. Restore with Download Now and compare hashes. Try a changed group, stale ID and an open file. Check that an interrupted run requires a fresh assessment.
+4. Separately preview one disposable output group. Verify Trash and Finder Put Back, including the untouched output root and other Mac. Leave Trash contents outside the test alone. Run doctor on both Macs. Record results before any formula, skill or installer rollout. Review the first real cleanup separately.

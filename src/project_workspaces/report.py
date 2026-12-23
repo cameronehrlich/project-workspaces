@@ -42,6 +42,10 @@ class Report:
             return
         for project in self.projects:
             print(project["slug"], project["status"])
+            if "storage" in project:
+                from .storage import show_storage
+
+                show_storage(project)
             if "captured_at" in project:
                 print("Local capture", project["captured_at"])
                 if "reference_at" in project:
@@ -67,6 +71,15 @@ class Report:
                             " -> ".join(value) if isinstance(value, list) else value,
                         )
         for action in self.actions:
+            if self.command == "clean":
+                print(
+                    action["status"],
+                    action["kind"],
+                    action["path"],
+                    action["bytes"],
+                    "B",
+                )
+                continue
             if not self.failed and action["status"] == "done":
                 if action["kind"] == "clone":
                     print(f"Cloned {action['repo']} into ~/{action['path']}")

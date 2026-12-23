@@ -47,12 +47,23 @@ def parser():
         ("audit", "Inventory a local project before or after adoption."),
         ("verify", "Capture files and commits or compare with another Mac."),
         ("report", "Summarize migration evidence and recovery notes."),
+        ("storage", "Measure local storage and review eligible downloads."),
+        (
+            "clean",
+            "Preview download removal or local output Trash. Apply a reviewed plan by ID.",
+        ),
         ("doctor", "Check the local workspace without requesting remote state."),
     ):
         command = commands.add_parser(name, help=help_text, allow_abbrev=False)
         if name in ("init", "add"):
             command.add_argument(
                 "slug", nargs="?", help="Workspace name under your home folder."
+            )
+        elif name == "storage":
+            scope = command.add_mutually_exclusive_group(required=True)
+            scope.add_argument("slug", nargs="?")
+            scope.add_argument(
+                "--all", action="store_true", help="List every shared project."
             )
         elif name != "list":
             command.add_argument("slug")
@@ -66,6 +77,34 @@ def parser():
             )
             json_help += " Use --dry-run for a preview."
         command.add_argument("--json", action="store_true", help=json_help)
+        if name == "clean":
+            command.add_argument(
+                "--group",
+                action="append",
+                default=[],
+                metavar="NAME",
+                help="Exact group from storage. Repeat for more.",
+            )
+            command.add_argument(
+                "--target",
+                metavar="SIZE",
+                help="Additional cloud downloads to release, e.g. 2GB.",
+            )
+            command.add_argument(
+                "--output",
+                action="store_true",
+                help="Only local output, via Trash. Select legacy entries with --group.",
+            )
+            command.add_argument(
+                "--reviewed",
+                action="store_true",
+                help="Preview all eligible output after reviewing this output directory.",
+            )
+            command.add_argument(
+                "--apply",
+                metavar="PLAN_ID",
+                help="Apply a matching preview on this Mac. No other selection options.",
+            )
         if name in ("verify", "report"):
             command.add_argument(
                 "--file",
@@ -153,6 +192,10 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
         args = parser().parse_args(argv)
+        if args.command == "clean":
+            from .storage import validate_args
+
+            validate_args(args)
         if args.command == "init" and not args.slug and not can_prompt(args):
             raise Problem("usage", "Provide a name, e.g. project init paper-plane.")
         if args.command == "report" and args.against == args.before == "-":
@@ -162,7 +205,18 @@ def main(argv=None):
             argv[0]
             if argv
             and argv[0]
-            in ("list", "init", "add", "setup", "doctor", "audit", "verify", "report")
+            in (
+                "list",
+                "init",
+                "add",
+                "setup",
+                "doctor",
+                "audit",
+                "verify",
+                "report",
+                "storage",
+                "clean",
+            )
             else "unknown",
             "--dry-run" in argv,
         )
@@ -175,9 +229,18 @@ def main(argv=None):
             spec = spec.parents[2] / "SPEC.md"
         sys.stdout.write(spec.read_text(encoding="utf-8"))
         return 0
-    report = Report(args.command, getattr(args, "dry_run", False))
+    report = Report(
+        args.command,
+        (not args.apply)
+        if args.command == "clean"
+        else getattr(args, "dry_run", False),
+    )
     try:
-        if args.command == "audit":
+        if args.command in ("storage", "clean"):
+            from .storage import storage
+
+            storage(shared_root(), args, report)
+        elif args.command == "audit":
             audit(args, report)
         elif args.command in ("verify", "report"):
             verify(shared_root(), args, report)
@@ -195,7 +258,11 @@ def main(argv=None):
         if slug and not report.projects:
             report.projects.append({"slug": slug, "status": "blocked"})
         if report.projects:
-            report.projects[-1]["status"] = "blocked"
+            partial = args.command == "clean" and any(
+                a["status"] in {"done", "pending", "interrupted"}
+                for a in report.actions
+            )
+            report.projects[-1]["status"] = "partial" if partial else "blocked"
         report.error(error, slug)
     report.show(args.json)
     return int(report.failed)

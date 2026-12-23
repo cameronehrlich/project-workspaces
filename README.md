@@ -61,3 +61,14 @@ Once the shared project list arrives, run `project setup my-app` on the other Ma
 **Day to day**, use Git to push and pull code as usual. Your sync provider handles the shared files. No background service or extra daily command is required. Keep a separate backup for files you can't recreate.
 
 [Existing projects](GUIDE.md#adopting-an-existing-project) · [Codex, Keychain and Tailscale](GUIDE.md#optional-tools-for-two-macs) · [Troubleshooting](GUIDE.md#if-something-goes-wrong) · [Commands](SPEC.md#4-command-contract) · [Development](DEVELOPMENT.md) · [MIT](LICENSE)
+
+## Review storage on this Mac
+
+In the 0.4 source build, start with `project storage --all` and use `project storage paper-plane` for details. Existing projects use safe defaults. No schedule or manifest edit is required.
+
+```sh
+project clean paper-plane --target 2GB
+project clean paper-plane --output --group run-001
+```
+
+These are two independent previews. The first selects local iCloud downloads. The second selects disposable scratch for macOS Trash. Each prints a time-limited apply command when actionable. Read [the storage policy and recovery steps](SPEC.md#9-manual-local-storage) before applying. Keep using the released formula for everyday work until the native pilot passes.
