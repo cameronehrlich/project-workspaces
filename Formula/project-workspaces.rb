@@ -1,9 +1,9 @@
 class ProjectWorkspaces < Formula
   desc "Set up local Git checkouts and shared project files across Macs"
   homepage "https://github.com/cameronehrlich/project-workspaces"
-  url "https://github.com/cameronehrlich/project-workspaces/archive/e98d7ec78b3b1e48ba61d817ed78a108ac4461c1.tar.gz"
-  version "0.4.2"
-  sha256 "7cff428d49bc4109e71f43a8d5f6af9fef15f3947f49233ac5133b4810f9e613"
+  url "https://github.com/cameronehrlich/project-workspaces/archive/665def4b551e277d3a38346a71244c2a5b6ba6fd.tar.gz"
+  version "0.5.0"
+  sha256 "9c71adbb149ba643c9db3bdf7718d72989314f2e2c200893b20daa37bab150bc"
   license "MIT"
 
   depends_on "python@3.14"
@@ -28,6 +28,7 @@ class ProjectWorkspaces < Formula
     assert_match "demo ready", shell_output("#{bin}/project init demo --no-input")
     assert_match "Registered", shell_output("#{bin}/project add demo example/sample --optional")
     assert_match "demo ready", shell_output("#{bin}/project doctor demo")
+    assert_match "upload_unknown", shell_output("#{bin}/project recovery --all --offline --json")
     assert_match "demo inspected", shell_output("#{bin}/project storage demo")
     assert_match "nothing_selected", shell_output("#{bin}/project clean demo --json")
     assert_path_exists libexec/"src/project_workspaces/cloud.swift"
