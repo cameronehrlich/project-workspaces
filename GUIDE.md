@@ -51,10 +51,11 @@ Open `~/paper-plane/` on either Mac. The tilde (`~`) means your home folder. Kee
     ├── project.json             Repository list
     ├── AGENTS.md                Shared project instructions
     ├── docs/                    Notes you add
+    ├── private/                 Approved private files, only if needed
     └── assets/                  Files you choose to share
 ```
 
-The CLI creates both symbolic links (the arrows). `shared` points to the Mac's own copy of the synced folder. The top-level `AGENTS.md` opens the shared guide. Edit `shared/AGENTS.md` directly to preserve the link. Keep credentials, live databases, and machine settings outside the workspace.
+The CLI creates both symbolic links (the arrows). `shared` points to the Mac's own copy of the synced folder. The top-level `AGENTS.md` opens the shared guide. Edit `shared/AGENTS.md` directly to preserve the link. Keep live databases, sign-in sessions and machine settings outside the workspace.
 
 Inspect the links in Terminal with `ls -ld ~/paper-plane/{shared,AGENTS.md}`. Your provider synchronizes changes, including deletions. Keep an independent backup of work you cannot recreate.
 
@@ -106,6 +107,15 @@ Look for `paper-plane matched` and review any warnings. To include a downloaded 
 | `clone_failed` | Check GitHub access and inspect any partial clone before retrying. |
 | `file_mismatch` | Wait for the shared edit, make sure both copies are downloaded, and take a fresh snapshot. |
 | `revision_mismatch` | Compare `git -C ~/paper-plane/project-workspaces status -sb` and the commit IDs on both Macs. Preserve local edits before switching branches or pulling. |
+
+## Recover on a replacement Mac
+
+1. Before a loss, run `project recovery --all` on each Mac. Resolve pending uploads and review local-only work. Use `--offline` for an inspection without GitHub queries. Local history warnings can include already merged work. `--json` provides individual findings. Compare important documents with `project verify` and keep a separate backup of anything irreplaceable.
+2. Keep API tokens and keystore passwords in a synced Keychain. If you approve storing file credentials on a personal drive, use one `shared/private/` folder for files such as Google service-account JSON or Android keystores. Check who can access the project before doing this. A directory name provides no encryption or permissions. A file may itself grant full access. Use another approved store if needed.
+3. In the shared guide, record any special sign-in, import or file-path requirements without values. Prefer workspace-relative paths. Keep machine-specific sessions local. Back up live service data separately. Keep a way to recover the Apple and GitHub accounts independently of either Mac.
+4. On the replacement Mac, restore account access, connect the drive, authorize GitHub and install the CLI. Use `project list` and wait for the definition and guide to arrive. Review `project setup paper-plane --dry-run`, run `project setup paper-plane` and add any optional checkouts with `--repo KEY`. Follow the guide for provider sign-ins and imports. Run `project recovery paper-plane` and test the project's normal workflow.
+
+A check can only inspect what is visible now. It does not know which keys are required, prove Keychain sync or credential validity, cover unregistered projects, or recover deleted data. [See the recovery contract](SPEC.md#10-recovery-check) for coverage and warning meanings.
 
 ## Optional tools for two Macs
 

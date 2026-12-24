@@ -1,6 +1,6 @@
 ---
 name: project-workspaces
-description: Audit a Project Workspaces layout, plan adoption for a legacy project, repair approved file placement and references, review local storage, or verify and report a two-Mac handoff. Use for project migration or workspace drift across local Git checkouts and shared documents.
+description: Audit a Project Workspaces layout, plan adoption for a legacy project, repair approved file placement and references, check recovery, review local storage, or verify and report a two-Mac handoff. Use for project migration or workspace drift across local Git checkouts and shared documents.
 ---
 
 # Project Workspaces
@@ -23,7 +23,7 @@ For large collections, compare only eligible downloaded material. Separate a nes
 
 For each proposed change, record source, destination, owner, reason, affected readers, verification and rollback. Identify the authoritative copy. Preserve both sides of any unresolved conflict.
 
-- Keep builds, fixtures and revision-dependent instructions inside the owning checkout. Durable approved documents and design sources belong in shared storage. Review unique output before treating it as regenerable. Keep service state, restricted material and secrets in their existing approved homes.
+- Keep builds, fixtures and revision-dependent instructions inside the owning checkout. Durable approved documents and design sources belong in shared storage. Review unique output before treating it as regenerable. Keep service state and restricted records in approved storage. Apply the recovery guidance below for file credentials.
 - For a single-repo parent or nested tree, plan a plain parent and direct child checkouts. Map local keys to actual GitHub names. Leave tracked docs in place initially when appropriate. Inventory a private documentation repo's history before proposing any extraction. A local-only repo may remain an unmanaged child. Never invent a remote, retire a repository or discard history.
 - Check linked worktrees, compatibility symlinks and old automation paths. Plan updates to their consumers or report the dependency. For an approved plan, preview with `project init SLUG --repo OWNER/REPO --dry-run --json`, `project add SLUG OWNER/REPO --dry-run --json` or `project setup SLUG --dry-run --json`. Init refuses existing parents. Add changes the shared repository list. Verify local origins, check other writers and wait for sync before setup on a second Mac. Use `--https` per invocation when appropriate. JSON alone allows writes.
 - An existing regular parent guide blocks setup. Plan a verified local backup and a reversible switch to the reviewed shared guide. Recheck the original immediately before the switch. Verify both entry points and repeat the preview afterward. Rollback must preserve any intervening shared edits.
@@ -50,6 +50,13 @@ For an approved transfer, compare an inventory of relative paths and content has
 - Capture `project verify SLUG --file docs/FILE --json` independently on the intended source. Repeat `--file` for each approved active document. The shared guide, manifest and declared Git revisions are included by default. Use a trusted connection only when permitted.
 - Run the same selection on the receiving Mac with `--against RECEIPT` or `--against -` for a fresh capture streamed through stdin. Check both timestamps, exit status, optional skips and local edits. A missing reference leaves delivery unverified. A match covers only the selected bytes and commits. Never fetch, reset or change branches to force a match.
 - Use `project report SLUG --json` with the same verification options. Use `--before AUDIT` for an earlier inventory of this parent. Record reviewed moves with `--moved FROM TO` and repeat `--retained NOTE`, `--exception NOTE` and `--rollback NOTE` as needed. Distinguish observations from operator notes. Keep reports private and omit credentials, customer details and sensitive paths. If commands are missing, report the installed version and the checks still needed.
+
+## Recovery review
+
+- On 0.5.0 or later use `project recovery SLUG --json` or `project recovery --all --json` on each authorized Mac. This makes live GitHub SSH queries. Add `--offline` when network access is outside scope. Never fetch or change authentication to make an audit pass.
+- Review all findings, including warnings on exit 0. Distinguish local edits, stashes, extra worktrees and history outside cached refs from confirmed unsaved work. Report unknown uploads, package boundaries and omitted projects. Check important receipts separately. Cloud sync can propagate deletions.
+- Prefer synced Keychain for tokens and passwords. Where the user approves file credentials on a trusted personal provider, plan one flat `shared/private/` folder for keystores, service-account JSON and similar private files. Keep these files out of Git, output, cleanup and normal content scans. Directory names provide no security. Treat filename hints as leads only. Never display secrets or infer that all required credentials exist.
+- Keep v1 unchanged. Describe sign-ins and recovery steps without values in the shared guide. Reauthorize device sessions separately. Check service data backups outside this workflow. No credential access, migration, import, cleanup or troubleshooting changes without separate approval.
 
 ## Storage review
 

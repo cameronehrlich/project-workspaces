@@ -1,4 +1,4 @@
-// Only the iCloud download operation lives here. Never move or unlink shared files.
+// Recovery reads upload metadata only. The separate eviction mode never unlinks files.
 import Foundation
 
 struct Item: Decodable {
@@ -56,6 +56,29 @@ func check(_ item: Item) throws -> String {
   return "ok"
 }
 
+// A valid cloud-only file need not be downloaded or purgeable to be recoverable.
+func uploadState(_ item: Item) throws -> String {
+  let url = URL(fileURLWithPath: item.path)
+  guard item.path.hasPrefix(cloud.path + "/"),
+    url.resolvingSymlinksInPath().path == item.path else { return "unknown" }
+  let v = try url.resourceValues(forKeys: keys)
+  var s = stat()
+  guard lstat(item.path, &s) == 0, s.st_mode & S_IFMT == S_IFREG,
+    s.st_dev == item.device, s.st_ino == item.inode, s.st_size == item.size,
+    ns(s.st_mtimespec) == item.modified, ns(s.st_ctimespec) == item.changed,
+    v.isUbiquitousItem == true else { return "unknown" }
+  if v.ubiquitousItemHasUnresolvedConflicts == true { return "conflict" }
+  if v.ubiquitousItemUploadingError != nil || v.ubiquitousItemDownloadingError != nil {
+    return "error"
+  }
+  if v.ubiquitousItemIsUploading == true || v.ubiquitousItemIsUploaded == false {
+    return "pending"
+  }
+  guard v.ubiquitousItemIsUploaded == true, v.ubiquitousItemIsUploading == false,
+    v.ubiquitousItemHasUnresolvedConflicts == false else { return "unknown" }
+  return "ok"
+}
+
 struct Batch: Decodable {
   let id: Int
   let items: [Item]
@@ -77,7 +100,10 @@ if evict {
 } else {
   let input = try decoder.decode(
     [Item].self, from: FileHandle.standardInput.readDataToEndOfFile())
+  let uploads = CommandLine.arguments.dropFirst().first == "uploads"
   for item in input {
-    print((try? check(item)) ?? "provider error")
+    print(autoreleasepool {
+      (try? (uploads ? uploadState(item) : check(item))) ?? "provider error"
+    })
   }
 }

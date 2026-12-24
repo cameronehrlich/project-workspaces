@@ -37,7 +37,9 @@ Use this layout even for one repository. A new project can start with just the t
 | Approved project decisions, research, campaign drafts and design sources | `shared/` |
 | Rarely used, durable files suitable for cloud storage | `shared/archive/` |
 | Reproducible exports, test results and scratch files | Local `output/` |
-| Credentials, live databases, service state, restricted records and machine caches | Their existing Keychain, service or approved storage |
+| API keys, signing passwords and other compatible secrets | A synced Keychain or approved secret store |
+| Approved file credentials such as service-account JSON and signing keystores | One optional `shared/private/` directory on a trusted personal provider |
+| Sign-in sessions, live databases, service state, restricted records and machine caches | Their existing service or separately approved storage |
 
 Deleting all of `output/` should cost only the time to regenerate it. Existing folders may contain unique evidence. Review their contents before adopting this rule. Only an explicitly applied output plan can send disposable entries to macOS Trash. Shared data never goes to Trash.
 
@@ -81,6 +83,7 @@ Keep one UTF-8 `project.json` per shared project folder. Version 1 requires the 
 | `project audit <folder> [--json]` | Inventory a local parent, including a legacy name, without requiring shared storage. Run local diagnostics when the definition is available. |
 | `project verify <slug> [--file docs/FILE] [--against RECEIPT] [--json]` | Capture selected hashes and Git commits. Supply a second capture for comparison. |
 | `project report <slug> [verify options] [--before AUDIT] [--moved FROM TO] [--retained NOTE] [--exception NOTE] [--rollback NOTE]` | Combine verification, inventory, optional top-level changes and separately labeled operator notes. |
+| `project recovery SLUG` or `project recovery --all` | Review restore risks, live GitHub branch tips and available iCloud upload metadata. Accept `--offline` to omit GitHub queries and `--json` for findings. |
 | `project storage SLUG` or `project storage --all` | Inspect groups or summarize local allocations across projects. |
 | `project clean SLUG [--target 2GB] [--group NAME ...]` | Preview removal of eligible local iCloud downloads. |
 | `project clean SLUG --output [--group NAME ... or --reviewed]` | Preview moving approved disposable output to Trash. |
@@ -188,3 +191,16 @@ During apply, human-readable progress goes to stderr at the start, at group boun
 Cloud apply uses one temporary Swift process. It accepts only the current group after fresh checks for open files, links, policy and membership. It rechecks each file's identity and iCloud state immediately before removing its download. A timeout, unexpected reply or refusal stops the run. No later group is queued. Inspect partial results, then preview again before retrying.
 
 All storage commands accept `--json`. An inspected project includes byte totals, per-group reasons and a partial-estimate flag. Cleanup includes selected bytes, target differences if applicable, and a plan ID for actionable previews. Ordered actions identify the kind (`evict` or `trash`), relative path, root, bytes and status (`planned`, `skipped`, `blocked`, `interrupted`, `pending` or `done`). Check findings even on partial success. Completed bytes, observed released allocation and the change in volume free space measure different things.
+
+## 10. Recovery check
+
+Run `project recovery --all` on each Mac. It checks the projects visible one level below the configured shared root, including definitions without a local parent. Use `project recovery SLUG` for one project. It makes no workspace, Git, Keychain or cloud changes, saves no plan and runs no cleanup.
+
+- Read the v1 definition and active guide when local. For a local workspace, reuse doctor checks. Flag extra local entries, suspicious links and absolute Mac home paths in the guide. A missing local parent is normal on a new Mac. A cloud-only definition limits the checks possible on that Mac.
+- For each required or locally installed optional repository, query the declared GitHub name using noninteractive SSH with strict host key checks. Compare the default or requested starting revision with the checkout when present. Never clone, fetch or push. `--offline` skips those queries and leaves remote status unknown. Count stashes, extra worktrees and commits outside cached remote refs separately. Stale refs and squash merges can cause warnings. Inspect other worktrees individually.
+- For regular shared files under the default iCloud root, check current identity and upload, error and conflict metadata. Skip symlinks, offline directories and opaque package contents. Report gaps, pending uploads and unavailable metadata. Other providers have unverified upload state. Cloud-only files may have confirmed uploads. This check does not compare device contents.
+- Use filename hints for possible credentials in registered checkouts, including ignored names, shared files outside `private/` and direct local entries. Report counts only. Never read private file contents or Keychain values for this check. Do not scan local output, which is disposable by contract. A generic name can evade detection. Review ignored work and credential requirements separately.
+
+Terminal output summarizes exceptions. JSON adds `local`, `files_checked` and `uploaded` per project. `checked` means the implemented checks found no warnings for a local workspace. `available` means the same for a shared definition without a local parent. `review` indicates warnings, `unknown` indicates incomplete evidence and `blocked` indicates an error. Inspect findings even on exit 0. A successfully uploaded file may still be deleted everywhere by sync. These checks cannot discover missing projects, deleted files, omitted credentials or unsaved service state. Keep independent backups and test restoration separately.
+
+Use `shared/private/` only when the provider, sharing permissions and account recovery arrangements are appropriate for the files. Its name conveys no access control. Keep file credentials together there, directly under that directory. Keep passwords in Keychain. Keep all of `private/` outside cleanup and ordinary content inspection. Add short, value-free recovery steps in `shared/AGENTS.md` when needed. No manifest extensions, credential registry or automatic imports are required.

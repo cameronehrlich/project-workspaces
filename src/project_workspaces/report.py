@@ -40,6 +40,11 @@ class Report:
         if machine:
             print(json.dumps(asdict(self)))
             return
+        if self.command == "recovery" and self.projects:
+            from .recovery import show_recovery
+
+            show_recovery(self)
+            return
         for project in self.projects:
             print(project["slug"], project["status"])
             if "storage" in project:

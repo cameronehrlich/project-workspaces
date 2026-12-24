@@ -26,6 +26,10 @@ python3.14 tests/installed.py "$(uv tool dir --bin)/project" SPEC.md
 
 The installation check uses an empty working directory, no source imports, no Git transport and a temporary home. It starts without a shared root, compares the exact bundled spec, checks previews against actual changes and exercises error exits.
 
+### Recovery checks
+
+Run `PYTHONPATH=src python3.14 -m unittest discover -s tests -p test_recovery.py` to exercise isolated Git repositories, mocked GitHub tips, provider errors, private filename redaction and cloud-only definitions. The installed check exercises `recovery --all --offline` against an alternate root. Verify native iCloud metadata and live GitHub access separately on each authorized Mac. Do not seed real credentials or run cleanup as part of verification.
+
 ## Update the Homebrew formula
 
 This repository is also the tap. Commit and publish the tested source first. Use its full commit ID in the archive URL in `Formula/project-workspaces.rb`. Download the archive with `curl -fL`, verify it against the expected source, and compute its checksum with `shasum -a 256`. Set the version to match `pyproject.toml` and update the checksum. Publishing the formula in a second commit keeps the archive independent of the formula that references it.

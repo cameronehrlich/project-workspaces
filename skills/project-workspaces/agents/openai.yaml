@@ -1,4 +1,4 @@
 interface:
   display_name: "Project Workspaces"
-  short_description: "Audit, migrate and verify project workspaces across Macs"
+  short_description: "Audit recovery, migrate and verify workspaces across Macs"
   default_prompt: "Use $project-workspaces to audit this project for layout drift and stale references, then propose a safe repair."

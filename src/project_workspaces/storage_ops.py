@@ -46,12 +46,12 @@ def environment():
     return {"PATH": "/usr/bin:/bin", "HOME": str(Path.home())}
 
 
-def apple(items):
+def apple(items, *, uploads=False):
     if sys.platform != "darwin":
         return []
     try:
         proc = subprocess.run(
-            native("check"),
+            native("uploads" if uploads else "check"),
             input=json.dumps(rows(items)).encode(),
             check=False,
             capture_output=True,

@@ -33,7 +33,7 @@ def check_repo(workspace, key, repo):
     return head
 
 
-def doctor(root, args, report):
+def doctor(root, args, report, *, skip_guide=False):
     slug = args.slug
     item = {"slug": slug, "status": "blocked"}
     report.projects.append(item)
@@ -53,7 +53,8 @@ def doctor(root, args, report):
         workspace.parents[workspace.shared] = identity(workspace.shared)
         workspace.definition = workspace.definition_state()
     project = check("shared/project.json", workspace.manifest)
-    check("shared/AGENTS.md", workspace.guide)
+    if not skip_guide:
+        check("shared/AGENTS.md", workspace.guide)
     if not check(".", identity, workspace.local):
         return
     check(".", workspace.check_parent)

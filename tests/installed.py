@@ -86,6 +86,10 @@ def verify(binary, expected):
             == "ready"
         )
         assert run("audit", "demo", "--json")["projects"][0]["status"] == "inventoried"
+        recovery = run("recovery", "--all", "--offline", "--json")
+        assert recovery["projects"][0]["status"] == "unknown"
+        assert "upload_unknown" in {f["code"] for f in recovery["findings"]}
+        assert not recovery["actions"]
         evidence = home / "reference.json"
         evidence.write_text(json.dumps(run("verify", "demo", "--json")))
         assert (

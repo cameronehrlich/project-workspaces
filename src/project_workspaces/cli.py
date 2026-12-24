@@ -47,6 +47,10 @@ def parser():
         ("audit", "Inventory a local project before or after adoption."),
         ("verify", "Capture files and commits or compare with another Mac."),
         ("report", "Summarize migration evidence and recovery notes."),
+        (
+            "recovery",
+            "Check restore risks and live GitHub branches without making changes.",
+        ),
         ("storage", "Measure local storage and review eligible downloads."),
         (
             "clean",
@@ -59,7 +63,7 @@ def parser():
             command.add_argument(
                 "slug", nargs="?", help="Workspace name under your home folder."
             )
-        elif name == "storage":
+        elif name in ("storage", "recovery"):
             scope = command.add_mutually_exclusive_group(required=True)
             scope.add_argument("slug", nargs="?")
             scope.add_argument(
@@ -77,6 +81,12 @@ def parser():
             )
             json_help += " Use --dry-run for a preview."
         command.add_argument("--json", action="store_true", help=json_help)
+        if name == "recovery":
+            command.add_argument(
+                "--offline",
+                action="store_true",
+                help="Skip GitHub access. Remote state stays unverified.",
+            )
         if name == "clean":
             command.add_argument(
                 "--group",
@@ -219,6 +229,7 @@ def main(argv=None):
                 "audit",
                 "verify",
                 "report",
+                "recovery",
                 "storage",
                 "clean",
             )
@@ -245,6 +256,10 @@ def main(argv=None):
             from .storage import storage
 
             storage(shared_root(), args, report)
+        elif args.command == "recovery":
+            from .recovery import recovery
+
+            recovery(shared_root(), args, report)
         elif args.command == "audit":
             audit(args, report)
         elif args.command in ("verify", "report"):

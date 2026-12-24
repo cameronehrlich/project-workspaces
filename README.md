@@ -62,6 +62,12 @@ Once the shared project list arrives, run `project setup my-app` on the other Ma
 
 [Existing projects](GUIDE.md#adopting-an-existing-project) · [Codex, Keychain and Tailscale](GUIDE.md#optional-tools-for-two-macs) · [Troubleshooting](GUIDE.md#if-something-goes-wrong) · [Commands](SPEC.md#4-command-contract) · [Development](DEVELOPMENT.md) · [MIT](LICENSE)
 
+## Check what you could restore
+
+Run `project recovery --all` on each Mac or `project recovery paper-plane` for one workspace. It reports exceptions such as uncommitted work, stashes, a different GitHub starting revision, pending uploads and misplaced credential file hints. Use `--offline` to skip live GitHub SSH queries and `--json` for automation.
+
+Use a synced Keychain for keys and passwords. On a trusted personal drive, approved file credentials can live together in `shared/private/`. Keep `output/` disposable. [Review restore limits and the replacement Mac steps](GUIDE.md#recover-on-a-replacement-mac).
+
 ## Review storage on this Mac
 
 Start with `project storage --all` and use `project storage paper-plane` for details. Existing projects use safe defaults. No schedule or manifest edit is required.
