@@ -49,6 +49,8 @@ Open `~/paper-plane` on either Mac. Try adding a sentence to `shared/AGENTS.md` 
 
 ## Use your own repositories
 
+Bringing over an existing project? Follow the [migration checklist](SPEC.md#migration-checklist) and [example report](GUIDE.md#example-migration-report). A green local check covers layout. Verify the receiving Mac, legacy sources and workflows separately.
+
 With [GitHub SSH access](GUIDE.md#add-repositories), you can leave off `--https`. Start with `project init my-app` and enter your repositories, one per line. To add another later, replace `owner/repository` below with its GitHub name.
 
 ```sh

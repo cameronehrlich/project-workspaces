@@ -161,6 +161,8 @@ The pipe carries a verification record with filenames, hashes, Git revisions, an
 
 ## Adopting an existing project
 
+Use the [six-phase checklist](SPEC.md#migration-checklist) before declaring a migration complete. It is also available offline in section 8 of `project spec`. The commands below establish the layout and help collect evidence.
+
 Start with a read-only inventory. For an existing folder at `~/paper-plane`, run the following before changing anything.
 
 ```sh
@@ -205,3 +207,20 @@ project report paper-plane --before ~/paper-plane-before.json \
 The report separates observed changes from your notes. Keep these files private. See [migration evidence](SPEC.md#8-migration-evidence) for scope and limitations.
 
 </details>
+
+### Example migration report
+
+Record a short result in the existing private workspace guide. Include the date and devices. This fictional example shows why a working layout can still have an open decision.
+
+**Paper Plane · Mac A and Mac B · Migration verified · January 15**
+
+| Review | Evidence and disposition |
+| --- | --- |
+| Discovery | Both home folders, cloud storage and portfolio searched under both names. No matches in old code folders. No review site was ever used. |
+| Git and placement | Both app revisions match published main. No other worktrees, stashes or edits. Build fixtures stay in Git. Pricing moved to shared docs. |
+| Credentials | Local signing check passed on both Macs using Keychain. No live request made. No old key files found on rescan. |
+| Consolidation | All 24 artwork files matched by hash and uploaded. Exports reproduce from the retained originals. **Pending** owner approval to retire the duplicate export folder. |
+| Workflows | Guide links, offline render and scheduled input paths passed. Mac A owns the scheduler. Its state stays local and is recoverable from the operations backup. |
+| Recovery | Restore the previous asset path from the verified originals only if still vacant. Check for new work before restoring. |
+
+After an approved retirement, confirm the old path is clear and rendering still works. Update this entry to **Migration complete** only if nothing remains unresolved.

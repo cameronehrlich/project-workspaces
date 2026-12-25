@@ -147,6 +147,31 @@ A migration can start with the existing docs in Git. Move only material whose ow
 
 ## 8. Migration evidence
 
+### Migration checklist
+
+Use this for an existing project, including one already set up on one Mac. Agree on the project, devices, sources and permission boundaries first. Start read-only. Run the relevant checks again if a writer changes the source. None of these checks grants permission to publish, delete, change access, run live jobs or transfer secrets.
+
+1. **Discover on both Macs.** Use current and former names, domains, repository names and app identifiers. Search relevant user folders, cloud storage (including old code folders), archives, agent work folders, company records, sibling repos, prototypes and review sites. Start with names and metadata. Include legacy outputs, hidden config and ignored paths. Record each scope as searched with results, searched with no matches, inapplicable with reason, or blocked. Respect access and package boundaries.
+2. **Reconcile Git.** Confirm ownership and check for active writers. Compare every checkout with its intended live remote and branch where authorized. Account for alternate clones, worktrees, open PRs, branches, stashes, tracked edits and unique untracked or ignored work. Look for squash merges before calling work unpublished. Preserve uncertain work. Publishing and branch retirement need their own authority.
+3. **Decide ownership.** Inspect tracked docs and assets even in clean repos. Keep revision-bound material in Git. Route approved private decisions, reusable originals and historical evidence to shared docs, assets and archive respectively. Keep company records with their owner. Check both old and new output for unique inputs, symbols, patches and evidence. Identify how to regenerate anything called disposable.
+4. **Check credentials.** Inventory requirements and consumers without values. Apply the recovery rules below. Distinguish synced keys, approved private files, per-device sign-ins and server state. For authorized transfers test each consumer on its intended machines without exposing secrets. Check generated copies and backups. Report provider acceptance separately from local access.
+5. **Consolidate.** Group each source under one decision: keep in place, move, archive, consolidate, regenerate, retire or pending review. Record the authoritative destination, readers, rollback and evidence. Compare original bytes against the receiver, including archive members. Resolve dependencies before retiring anything. After separately approved cleanup, rescan old locations, references and consumer fallback paths. Recheck retained copies. Keep unresolved originals.
+6. **Validate from both Macs.** Compare Git revisions, shared documents and the full transferred inventory independently. Check upload, conflicts and recovery findings. Follow the guides as a new user. Test representative offline workflows, links and automation inputs. Compare running jobs' working directories with saved configuration before retiring old paths. Document untested live operations separately.
+
+### Completion criteria
+
+Report the highest supported milestone and the exact scope. These are human conclusions, independent of CLI exit status.
+
+| Milestone | Evidence required |
+| --- | --- |
+| Workspace ready | Intended local layouts, links and required checkouts work. |
+| Migration verified | Also confirmed delivery of the identified material and tested the relevant readers and workflows. |
+| Migration complete | Also accounted for every in-scope source and warning, confirmed legacy dispositions, and resolved every migration decision. |
+
+An inaccessible source, incomplete search, pending cleanup or unresolved conflict blocks completion. A deliberate local exception needs an owner, reason and recovery path. A missing receipt blocks verification. Record gaps with the next action. Keep the current outcome in the existing private workspace guide when authorized. Exclude secrets and restricted details. Sync is not an independent backup.
+
+### What the commands check
+
 Audit takes one visible folder name under the home directory. It records visible parent entries and the number of immediate output entries, flagging common script and Markdown filenames for review. It checks Git at the parent, children and one additional level, stopping at child checkouts. It skips symlink traversal, hidden folders, shared storage and common build, cache and archive trees. Check deeper sources, unique output and hidden instructions separately. Local commits count commits reachable from local branches and HEAD outside cached remote refs. Review the dirty flag, worktrees and stashes separately. This is a triage aid. It cannot establish current remote state or whether a file is safe to delete.
 
 Verify runs local diagnostics, records the UTC capture time and hashes the shared manifest and guide with SHA-256. Repeat `--file docs/FILE` to include selected downloaded regular documents under the shared folder. Use the same selection on each Mac. Verification records HEAD for each declared checkout and flags local edits. Required commits must match. An optional checkout present on only one Mac is skipped with a finding. Dirty work remains outside the comparison.
