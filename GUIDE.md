@@ -222,6 +222,7 @@ Record a short result in the existing private workspace guide. Include the date 
 | Credentials | Local signing check passed on both Macs using Keychain. No live request made. No old key files found on rescan. |
 | Consolidation | All 24 artwork files matched by hash and uploaded. Exports reproduce from the retained originals. **Pending** owner approval to retire the duplicate export folder. |
 | Workflows | Guide links, offline render and scheduled input paths passed. Mac A owns the scheduler. Its state stays local and is recoverable from the operations backup. |
+| Old checkout paths | Mac A’s renderer and Python launchers passed with the old link removed. Mac B never used it. Both workspace links still resolve on each Mac. |
 | Recovery | Restore the previous asset path from the verified originals only if still vacant. Check for new work before restoring. |
 
 After an approved retirement, confirm the old path is clear and rendering still works. Update this entry to **Migration complete** only if nothing remains unresolved.

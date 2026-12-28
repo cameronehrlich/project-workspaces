@@ -50,6 +50,10 @@ Resolve each relative link against the **old referring file**. Map the referring
 
 Verify script paths from their working directories and symlinks from their containing directories. Check CI, configuration and automation separately. Flag computed paths or inaccessible readers. Check both the parent `AGENTS.md` entry and real `shared/AGENTS.md`. A path climbing out of `shared/docs/` with `../..` can land in the provider's root instead of the local parent. Test from the real file and prefer explicit workspace-relative instructions when needed.
 
+## Temporary checkout links
+
+Track each former checkout alias by device and target. Update active readers, including shell and editor settings, generated launchers and virtual environments, and both saved and running jobs. Keep historical evidence intact. With approval, recheck the target, set aside only the alias and retest consumers without it. Confirm the checkout, `shared` and `AGENTS.md` remain intact. On failure restore only into a vacant path after verifying the target. Report any retained link with its owner, dependency, recovery and retirement check. A passing doctor alone cannot close this review.
+
 ## Repair and verify
 
 Apply only the approved plan. Immediately before each change, recheck source identity, concurrent edits and destination availability. Stop on unexpected drift. Preserve rollback material and Git metadata. Edit the real guide to keep its link intact. Verify durable copies before any approved removal. Never silently overwrite a conflict or delete originals as cleanup.

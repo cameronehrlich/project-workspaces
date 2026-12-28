@@ -159,6 +159,14 @@ Use this for an existing project, including one already set up on one Mac. Agree
 5. **Consolidate.** Group each source under one decision: keep in place, move, archive, consolidate, regenerate, retire or pending review. Record the authoritative destination, readers, rollback and evidence. Compare original bytes against the receiver, including archive members. Resolve dependencies before retiring anything. After separately approved cleanup, rescan old locations, references and consumer fallback paths. Recheck retained copies. Keep unresolved originals.
 6. **Validate from both Macs.** Compare Git revisions, shared documents and the full transferred inventory independently. Check upload, conflicts and recovery findings. Follow the guides as a new user. Test representative offline workflows, links and automation inputs. Compare running jobs' working directories with saved configuration before retiring old paths. Document untested live operations separately.
 
+#### Retire temporary checkout links
+
+Keep the workspace’s `shared` and `AGENTS.md` links. Use the physical checkout for new readers. If a migration needs a compatibility link at an old checkout path, record its target, device, remaining consumers and removal condition.
+
+For each device, check launchers, virtual environment activation and entry points, shell and editor settings, working directories, jobs, guides and scripts. Check both literal and constructed paths. With approval, verify the link and target again, set aside only the old link and rerun the affected checks with the alias absent. Confirm the canonical checkout is unchanged. Restore the link only if the old path is vacant and its target still matches. Never remove the directory behind it.
+
+Record the outcome for each device. A link retained for a live dependency needs an owner, reason, recovery path and a specific retirement check. Unknown consumers or untested dependencies remain open even if `project doctor` passes.
+
 ### Completion criteria
 
 Report the highest supported milestone and the exact scope. These are human conclusions, independent of CLI exit status.
