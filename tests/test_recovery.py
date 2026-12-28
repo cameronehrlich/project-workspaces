@@ -7,7 +7,7 @@ from unittest.mock import patch
 from git_fixture import GitWorkspace, git
 from support import Workspace
 
-from project_workspaces.recovery import github
+from project_workspaces.recovery import remote_refs
 
 
 def codes(result):
@@ -138,7 +138,8 @@ class GitRecovery(GitWorkspace):
         self.sha = git(self.app, "rev-parse", "HEAD").encode()
         self.remote = self.enterContext(
             patch(
-                "project_workspaces.recovery.github", return_value={b"HEAD": self.sha}
+                "project_workspaces.recovery.remote_refs",
+                return_value={b"HEAD": self.sha},
             )
         )
         self.enterContext(
@@ -222,16 +223,21 @@ class GitRecovery(GitWorkspace):
 
     def test_git_probe(self):
         with patch("subprocess.run") as call:
-            self.assertIsNone(github("example/sample"))
+            self.assertIsNone(remote_refs("example/sample"))
             call.assert_not_called()
             with patch.dict(os.environ, GIT_ALLOW_PROTOCOL="ssh"):
                 call.return_value.stdout = (
                     b"ref: refs/heads/main\tHEAD\n" + self.sha + b"\tHEAD\n"
                 )
-                self.assertEqual(github("example/sample"), {b"HEAD": self.sha})
+                self.assertEqual(remote_refs("example/sample"), {b"HEAD": self.sha})
                 args, kw = call.call_args
                 self.assertIn("ls-remote", args[0])
                 self.assertIn("git@github.com:example/sample.git", args[0])
                 self.assertIn("StrictHostKeyChecking=yes", kw["env"]["GIT_SSH_COMMAND"])
+                remote_refs("gitlab.com/example/team/sample")
+                args, kw = call.call_args
+                self.assertIn("git@gitlab.com:example/team/sample.git", args[0])
+                self.assertIn("StrictHostKeyChecking=yes", kw["env"]["GIT_SSH_COMMAND"])
+                self.assertEqual(kw["env"]["GIT_CONFIG_GLOBAL"], os.devnull)
                 call.side_effect = subprocess.TimeoutExpired("git", 20)
-                self.assertIsNone(github("example/sample"))
+                self.assertIsNone(remote_refs("example/sample"))

@@ -4,7 +4,9 @@ Use one installed Python 3.11 or newer and Git. The CLI has no third-party runti
 
 ## Checks
 
-For clone changes, exercise both the SSH and HTTPS fixtures. A filter-capable
+For clone changes, exercise the SSH and HTTPS fixtures for GitHub and GitLab.com.
+`tests/test_gitlab.py` uses local Git URL rewrites with all network transports disabled.
+Check both hosts together, nested groups, aliases, origin mismatches and offline behavior. A filter-capable
 local remote should leave old file contents absent after setup and offline
 checks. The current files and commit history must remain available. Fixtures
 without filter support exercise Git's full-clone fallback. The installer
@@ -28,7 +30,7 @@ The installation check uses an empty working directory, no source imports, no Gi
 
 ### Recovery checks
 
-Run `PYTHONPATH=src python3.14 -m unittest discover -s tests -p test_recovery.py` to exercise isolated Git repositories, mocked GitHub tips, provider errors, private filename redaction and cloud-only definitions. The installed check exercises `recovery --all --offline` against an alternate root. Verify native iCloud metadata and live GitHub access separately on each authorized Mac. Do not seed real credentials or run cleanup as part of verification.
+Run `PYTHONPATH=src python3.14 -m unittest discover -s tests -p test_recovery.py` to exercise isolated Git repositories, mocked GitHub and GitLab tips, provider errors, private filename redaction and cloud-only definitions. The installed check exercises `recovery --all --offline` against an alternate root. Verify native iCloud metadata and live Git host access separately on each authorized Mac. Do not seed real credentials or run cleanup as part of verification.
 
 ## Update the Homebrew formula
 

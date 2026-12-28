@@ -85,6 +85,13 @@ def verify(binary, expected):
             ]
             == "ready"
         )
+        name = "gitlab.com/example/platform/service"
+        run("add", "demo", name, "--optional", "--json")
+        preview = run("setup", "demo", "--repo", "service", "--dry-run", "--json")
+        assert any(
+            a.get("repo") == name and a["status"] == "planned"
+            for a in preview["actions"]
+        )
         assert run("audit", "demo", "--json")["projects"][0]["status"] == "inventoried"
         recovery = run("recovery", "--all", "--offline", "--json")
         assert recovery["projects"][0]["status"] == "unknown"

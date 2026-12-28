@@ -21,9 +21,9 @@ def repository_entry(repo, key=None, branch=None, optional=False):
     except Problem:
         raise Problem(
             "invalid_repo",
-            "Enter a GitHub owner/repository without a URL or .git suffix.",
+            "Enter owner/repository or gitlab.com/group/repository without a URL or .git suffix.",
         ) from None
-    name = key if key is not None else repo.split("/")[1]
+    name = key if key is not None else repo.rsplit("/", 1)[-1]
     if not valid_key(name):
         raise Problem(
             "invalid_key", "Choose a visible, non-reserved checkout name with --as."
@@ -61,7 +61,7 @@ def current_slug():
         return slug
     except (ValueError, IndexError, Problem):
         raise Problem(
-            "no_workspace", "Run inside a workspace or use project add SLUG OWNER/REPO."
+            "no_workspace", "Run inside a workspace or use project add SLUG REPOSITORY."
         ) from None
 
 
@@ -121,9 +121,11 @@ def initialize(args):
             )
         protocol = "HTTPS" if args.https else "SSH"
         print(
-            f"Cloning via {protocol}. Enter one GitHub repository at a time, or press Return to finish."
+            f"Cloning via {protocol}. Enter one GitHub or GitLab repository at a time, or press Return to finish."
         )
-        while repo := prompt("GitHub owner/repository (optional): "):
+        while repo := prompt(
+            "owner/repository or gitlab.com/group/repository (optional): "
+        ):
             try:
                 initial_repositories([*args.repo, repo])
             except Problem as error:

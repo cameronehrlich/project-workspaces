@@ -4,7 +4,7 @@ import os
 import re
 import subprocess
 
-from .manifest import Problem
+from .manifest import Problem, repository_location
 
 
 def git(*args, cwd, code, message):
@@ -65,14 +65,16 @@ def checkout(path, repo):
         code="wrong_origin",
         message="Check the origin URL.",
     )
+    host, path_name = repository_location(repo)
+    host = re.escape(host)
     pattern = (
-        r"(?:git@github\.com:|ssh://git@github\.com(?::22)?/|https://github\.com/)"
-        + re.escape(repo)
+        rf"(?:git@{host}:|ssh://git@{host}(?::22)?/|https://{host}/)"
+        + re.escape(path_name)
         + r"(?:\.git)?/?\n"
     )
     if not re.fullmatch(pattern.encode(), url, re.IGNORECASE):
         raise Problem(
-            "wrong_origin", "Check the GitHub owner and repository for this checkout."
+            "wrong_origin", "Check the host and full repository path for this checkout."
         )
     return (
         git("rev-parse", "--verify", "HEAD^{commit}", **options).strip().decode("ascii")
@@ -95,7 +97,8 @@ def dirty(path):
 
 
 def remote(repo, https):
-    return ("https://github.com/" if https else "git@github.com:") + repo + ".git"
+    host, path = repository_location(repo)
+    return (f"https://{host}/" if https else f"git@{host}:") + path + ".git"
 
 
 def require_branch(parent, repo, branch, https=False):

@@ -96,16 +96,30 @@ def validate_branch(branch):
     )
 
 
+def repository_location(repo):
+    """Resolve a manifest name to a fixed host and a validated repository path."""
+    require(isinstance(repo, str))
+    if repo.startswith("gitlab.com/"):
+        path = repo.removeprefix("gitlab.com/")
+        require("/" in path and len(path) <= 1024)
+        for part in path.split("/"):
+            require(
+                len(part) <= 255
+                and re.fullmatch(r"[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*", part)
+                and not part.lower().endswith((".git", ".atom"))
+            )
+        return "gitlab.com", path
+    require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}", repo))
+    require(repo.split("/")[1] not in (".", "..") and not repo.lower().endswith(".git"))
+    return "github.com", repo
+
+
 def parse_repository(item):
     if isinstance(item, str):
         item = {"repo": item}
     require(isinstance(item, dict) and item.keys() <= {"repo", "branch", "optional"})
     repo = item.get("repo")
-    require(
-        isinstance(repo, str)
-        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}", repo)
-    )
-    require(repo.split("/")[1] not in (".", "..") and not repo.lower().endswith(".git"))
+    repository_location(repo)
     if "branch" in item:
         validate_branch(item["branch"])
     require(type(item.get("optional", False)) is bool)

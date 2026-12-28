@@ -42,14 +42,14 @@ def parser():
     for name, help_text in (
         ("list", "Show shared projects and local presence."),
         ("init", "Create a new project."),
-        ("add", "Register and clone a GitHub repository in a workspace."),
+        ("add", "Register and clone a GitHub or GitLab repository in a workspace."),
         ("setup", "Create missing links and checkouts."),
         ("audit", "Inventory a local project before or after adoption."),
         ("verify", "Capture files and commits or compare with another Mac."),
         ("report", "Summarize migration evidence and recovery notes."),
         (
             "recovery",
-            "Check restore risks and live GitHub branches without making changes.",
+            "Check restore risks and live remote branches without making changes.",
         ),
         ("storage", "Measure local storage and review eligible downloads."),
         (
@@ -85,7 +85,7 @@ def parser():
             command.add_argument(
                 "--offline",
                 action="store_true",
-                help="Skip GitHub access. Remote state stays unverified.",
+                help="Skip remote access. Remote state stays unverified.",
             )
         if name == "clean":
             command.add_argument(
@@ -158,11 +158,15 @@ def parser():
                 "--repo",
                 action="append",
                 default=[],
-                metavar="OWNER/REPO",
-                help="Register and clone a repository. Repeat for more. Skips prompts.",
+                metavar="REPOSITORY",
+                help="Clone owner/repo or gitlab.com/group/repo. Repeat for more. Skips prompts.",
             )
         if name == "add":
-            command.add_argument("repository", metavar="OWNER/REPO")
+            command.add_argument(
+                "repository",
+                metavar="REPOSITORY",
+                help="GitHub owner/repo or gitlab.com/group/repo. Include any subgroups.",
+            )
             command.add_argument(
                 "--as", dest="key", metavar="NAME", help="Use this local folder name."
             )

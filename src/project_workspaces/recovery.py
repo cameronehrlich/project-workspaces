@@ -38,8 +38,8 @@ def sensitive(name):
     )
 
 
-def github(repo):
-    """Only query a validated GitHub name. Never use the checkout's URL or helpers."""
+def remote_refs(repo):
+    """Only query a validated repository name. Never use the checkout's URL or helpers."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(
         GIT_CONFIG_NOSYSTEM="1",
@@ -85,10 +85,13 @@ def check_repository(path, spec, head, refs, report, slug):
 
     start = b"refs/heads/" + spec.branch.encode() if spec.branch else b"HEAD"
     if refs is None:
-        warn("remote_unknown", "GitHub SSH access or branch state unverified.")
+        warn("remote_unknown", "Git SSH access or branch state unverified.")
     elif start not in refs:
         report.find(
-            "missing_branch", "Check the starting branch on GitHub.", slug, path.name
+            "missing_branch",
+            "Check the starting branch on the remote.",
+            slug,
+            path.name,
         )
     if not head:
         return
@@ -119,7 +122,7 @@ def check_repository(path, spec, head, refs, report, slug):
         else:
             warn(
                 "revision_differs",
-                "GitHub's starting revision differs. Check for incoming or unpublished changes.",
+                "The remote starting revision differs. Check for incoming or unpublished changes.",
             )
     names = git.git(
         "ls-files",
@@ -267,7 +270,7 @@ def examine(root, slug, args, report, remotes, files, local_present):
         if spec.optional and not heads.get(key):
             continue
         if spec.repo not in remotes:
-            remotes[spec.repo] = None if args.offline else github(spec.repo)
+            remotes[spec.repo] = None if args.offline else remote_refs(spec.repo)
         check_repository(
             local / key, spec, heads.get(key), remotes[spec.repo], report, slug
         )

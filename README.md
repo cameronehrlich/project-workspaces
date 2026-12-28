@@ -6,7 +6,7 @@ Keep your code in local Git checkouts and your project notes, designs, and AI in
 
 ```mermaid
 flowchart LR
-    A["Mac A<br/>Local checkout"] <-->|Push and pull| G["GitHub<br/>Committed code"]
+    A["Mac A<br/>Local checkout"] <-->|Push and pull| G["GitHub or GitLab<br/>Committed code"]
     G <-->|Push and pull| B["Mac B<br/>Local checkout"]
     A <-->|Sync| S["iCloud Drive<br/>Guide, notes and assets"]
     S <-->|Sync| B
@@ -51,11 +51,12 @@ Open `~/paper-plane` on either Mac. Try adding a sentence to `shared/AGENTS.md` 
 
 Bringing over an existing project? Follow the [migration checklist](SPEC.md#migration-checklist) and [example report](GUIDE.md#example-migration-report). A green local check covers layout. Verify the receiving Mac, legacy sources and workflows separately.
 
-With [GitHub SSH access](GUIDE.md#add-repositories), you can leave off `--https`. Start with `project init my-app` and enter your repositories, one per line. To add another later, replace `owner/repository` below with its GitHub name.
+Run `project init my-app` and enter one repository per line. Use `owner/repository` for GitHub or `gitlab.com/group/repository` for GitLab.com, including any subgroups. Both can share a workspace. [Set up SSH](GUIDE.md#add-repositories) on each Mac or use `--https` to clone. To add repositories later, replace the examples below with your own names.
 
 ```sh
 cd ~/my-app
 project add owner/repository
+project add gitlab.com/group/subgroup/service
 ```
 
 Once the shared project list arrives, run `project setup my-app` on the other Mac. Setup preserves your existing branches and edits.
@@ -66,7 +67,7 @@ Once the shared project list arrives, run `project setup my-app` on the other Ma
 
 ## Check what you could restore
 
-Run `project recovery --all` on each Mac or `project recovery paper-plane` for one workspace. It reports exceptions such as uncommitted work, stashes, a different GitHub starting revision, pending uploads and misplaced credential file hints. Use `--offline` to skip live GitHub SSH queries and `--json` for automation.
+Run `project recovery --all` on each Mac or `project recovery paper-plane` for one workspace. It reports exceptions such as uncommitted work, stashes, a different remote starting revision, pending uploads and misplaced credential file hints. Use `--offline` to skip live SSH queries to GitHub and GitLab and `--json` for automation.
 
 Use a synced Keychain for keys and passwords. On a trusted personal drive, approved file credentials can live together in `shared/private/`. Keep `output/` disposable. [Review restore limits and the replacement Mac steps](GUIDE.md#recover-on-a-replacement-mac).
 

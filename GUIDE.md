@@ -61,19 +61,20 @@ Inspect the links in Terminal with `ls -ld ~/paper-plane/{shared,AGENTS.md}`. Yo
 
 ## Add repositories
 
-Run `project init` for a guided setup. Choose a short name like `paper-plane` with lowercase letters, digits and hyphens. At the repository prompt, press Return to finish, or enter one GitHub `owner/repository` per line. Init and add derive the folder name from the repository name. All of the following examples assume a workspace named `paper-plane`. Replace `owner/repository` with a real GitHub repository that has at least one commit.
+Run `project init` for a guided setup. Choose a short name like `paper-plane` with lowercase letters, digits and hyphens. At the repository prompt, press Return to finish, or enter one repository per line. Use `owner/repository` for GitHub. For GitLab.com use `gitlab.com/group/repository` or include the full subgroup path. Upgrade both Macs to 0.6.0 or later before registering a GitLab project. Omit URL schemes, credentials and `.git`. The last component names the local checkout by default. Use a repository with at least one commit.
 
 - Use `project add paper-plane owner/repository` from anywhere. Inside the workspace, omit `paper-plane`.
+- Run `project add paper-plane gitlab.com/example/platform/service --as api` to put a GitLab subgroup project in `~/paper-plane/api`. A GitHub checkout can sit alongside it.
 - Use `--as app` for a different local name. Use `--branch development` to select the starting branch of a new clone.
 - Use `--optional` to register without cloning. Later, `project setup paper-plane --repo app` selects an optional repository registered as `app`.
 - For a public example without SSH keys, pass `--https` to each command that clones. Existing matching SSH and HTTPS checkouts are reused in place.
-- For private repositories, set up [GitHub SSH access](https://docs.github.com/en/authentication/connecting-to-github-with-ssh) on each Mac and [test the connection](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection) before cloning.
+- For private repositories, set up access on each Mac following the [GitHub SSH guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh) or the [GitLab clone guide](https://docs.gitlab.com/topics/git/clone/). Recovery uses SSH even for HTTPS checkouts. If SSH access or host trust is missing, it reports the remote as unverified.
 
 After you add a repository, wait for the shared definition to arrive and run setup on the other Mac. Add from one Mac at a time. If two devices edit the definition while offline, compare both copies before continuing.
 
 ### Preview and automation
 
-`init`, `add`, and `setup` write by default. Append `--dry-run` to preview without writing or contacting GitHub. JSON alone allows writes. For scripts, provide the slug and use `--no-input` for an empty workspace or repeated `--repo OWNER/REPO` flags for automatic clones. JSON, previews, explicit repositories and redirected input or output skip prompts. Prepare the shared root first for unattended setup.
+`init`, `add`, and `setup` write by default. Append `--dry-run` to preview without writing or contacting either host. JSON alone allows writes. For scripts, provide the slug and use `--no-input` for an empty workspace or repeated `--repo REPOSITORY` flags for automatic clones. JSON, previews, explicit repositories and redirected input or output skip prompts. Prepare the shared root first for unattended setup.
 
 ```sh
 project init paper-plane --repo cameronehrlich/project-workspaces --https --dry-run --json
@@ -104,16 +105,16 @@ Look for `paper-plane matched` and review any warnings. To include a downloaded 
 | --- | --- |
 | `root_unavailable` | Confirm Projects exists in iCloud Drive or check `PROJECT_SHARED_ROOT` in this shell. |
 | `link_conflict` or `exists` | Inspect the existing path and [audit the project](#adopting-an-existing-project) before moving anything. |
-| `clone_failed` | Check GitHub access and inspect any partial clone before retrying. |
+| `clone_failed` | Check access to the declared host and inspect any partial clone before retrying. |
 | `file_mismatch` | Wait for the shared edit, make sure both copies are downloaded, and take a fresh snapshot. |
 | `revision_mismatch` | Compare `git -C ~/paper-plane/project-workspaces status -sb` and the commit IDs on both Macs. Preserve local edits before switching branches or pulling. |
 
 ## Recover on a replacement Mac
 
-1. Before a loss, run `project recovery --all` on each Mac. Resolve pending uploads and review local-only work. Use `--offline` for an inspection without GitHub queries. Local history warnings can include already merged work. `--json` provides individual findings. Compare important documents with `project verify` and keep a separate backup of anything irreplaceable.
+1. Before a loss, run `project recovery --all` on each Mac. Resolve pending uploads and review local-only work. Use `--offline` for an inspection without remote queries. Local history warnings can include already merged work. `--json` provides individual findings. Compare important documents with `project verify` and keep a separate backup of anything irreplaceable.
 2. Keep API tokens and keystore passwords in a synced Keychain. If you approve storing file credentials on a personal drive, use one `shared/private/` folder for files such as Google service-account JSON or Android keystores. Check who can access the project before doing this. A directory name provides no encryption or permissions. A file may itself grant full access. Use another approved store if needed.
-3. In the shared guide, record any special sign-in, import or file-path requirements without values. Prefer workspace-relative paths. Keep machine-specific sessions local. Back up live service data separately. Keep a way to recover the Apple and GitHub accounts independently of either Mac.
-4. On the replacement Mac, restore account access, connect the drive, authorize GitHub and install the CLI. Use `project list` and wait for the definition and guide to arrive. Review `project setup paper-plane --dry-run`, run `project setup paper-plane` and add any optional checkouts with `--repo KEY`. Follow the guide for provider sign-ins and imports. Run `project recovery paper-plane` and test the project's normal workflow.
+3. In the shared guide, record any special sign-in, import or file-path requirements without values. Prefer workspace-relative paths. Keep machine-specific sessions local. Back up live service data separately. Keep a way to recover the Apple and Git hosting accounts independently of either Mac.
+4. On the replacement Mac, restore account access, connect the drive, authorize each Git host and install the CLI. Use `project list` and wait for the definition and guide to arrive. Review `project setup paper-plane --dry-run`, run `project setup paper-plane` and add any optional checkouts with `--repo KEY`. Follow the guide for provider sign-ins and imports. Run `project recovery paper-plane` and test the project's normal workflow.
 
 A check can only inspect what is visible now. It does not know which keys are required, prove Keychain sync or credential validity, cover unregistered projects, or recover deleted data. [See the recovery contract](SPEC.md#10-recovery-check) for coverage and warning meanings.
 
@@ -174,7 +175,7 @@ Review the checkouts, worktrees, links and anything unique in `output/`. The aud
 1. **Mac B** · If the project has no shared definition yet, run `project init paper-plane` here. Press Return at the repository prompt. Wait for the shared files to arrive on Mac A. If a definition already exists, review it and skip initialization.
 2. **Mac A** · If you have a regular `~/paper-plane/AGENTS.md`, copy the guidance you want on both Macs into the shared guide in Projects. Check relative links on both Macs. Verify the new contents, then move the original to an unused backup path outside the synced folder. Setup refuses to replace a file.
 3. **Mac A** · Run `project setup paper-plane --dry-run`. Expect the missing links, `output/` if needed, and any missing required checkouts already in the shared list. Resolve unexpected changes first. Run `project setup paper-plane` to apply.
-4. **Mac A** · Register each existing checkout by its actual GitHub name and folder. For example, for `~/paper-plane/app` with origin `owner/repository`, run `project add paper-plane owner/repository --as app`. A matching checkout stays in place, including uncommitted edits.
+4. **Mac A** · Register each existing checkout by its actual host, repository path and folder. For example, for `~/paper-plane/app` with origin `owner/repository`, run `project add paper-plane owner/repository --as app`. A matching checkout stays in place, including uncommitted edits.
 5. **Mac B** · Once the shared list arrives, run `project setup paper-plane` to clone the repositories. Add `--https` for the public example. Run `project doctor paper-plane` on each Mac and [check the handoff](#verify-a-handoff).
 
 <details>
