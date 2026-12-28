@@ -1,9 +1,9 @@
 class ProjectWorkspaces < Formula
   desc "Set up local Git checkouts and shared project files across Macs"
   homepage "https://github.com/cameronehrlich/project-workspaces"
-  url "https://github.com/cameronehrlich/project-workspaces/archive/4c9b543ad3e4e147627166f618c002ffc3971f27.tar.gz"
-  version "0.5.1"
-  sha256 "89ba11ba68166e1344d19388440f89156fe783edf70271a987de1d8ad9271796"
+  url "https://github.com/cameronehrlich/project-workspaces/archive/c95442011f4efb58675242408e7cedac04334fed.tar.gz"
+  version "0.6.0"
+  sha256 "4ed1929cdfb83a10967997ab42af3f3184b8ccbab7de228e260ea1cb74c4b020"
   license "MIT"
 
   depends_on "python@3.14"
@@ -27,6 +27,7 @@ class ProjectWorkspaces < Formula
     (testpath/"shared").mkpath
     assert_match "demo ready", shell_output("#{bin}/project init demo --no-input")
     assert_match "Registered", shell_output("#{bin}/project add demo example/sample --optional")
+    assert_match "Registered", shell_output("#{bin}/project add demo gitlab.com/example/team/service --optional")
     assert_match "demo ready", shell_output("#{bin}/project doctor demo")
     assert_match "upload_unknown", shell_output("#{bin}/project recovery --all --offline --json")
     assert_match "demo inspected", shell_output("#{bin}/project storage demo")
