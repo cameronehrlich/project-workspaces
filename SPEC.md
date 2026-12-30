@@ -85,6 +85,7 @@ Keep one UTF-8 `project.json` per shared project folder. Version 1 requires the 
 | `project verify <slug> [--file docs/FILE] [--against RECEIPT] [--json]` | Capture selected hashes and Git commits. Supply a second capture for comparison. |
 | `project report <slug> [verify options] [--before AUDIT] [--moved FROM TO] [--retained NOTE] [--exception NOTE] [--rollback NOTE]` | Combine verification, inventory, optional top-level changes and separately labeled operator notes. |
 | `project recovery SLUG` or `project recovery --all` | Review restore risks, live remote branch tips and available iCloud upload metadata. Accept `--offline` to omit remote queries and `--json` for findings. |
+| `project portfolio [--offline] [--against RECEIPT] [--runtime SLUG=FOLDER] [--json]` | Combine recovery, storage, starting branch comparisons and an optional second Mac's portfolio receipt. Read-only. |
 | `project storage SLUG` or `project storage --all` | Inspect groups or summarize local allocations across projects. |
 | `project clean SLUG [--target 2GB] [--group NAME ...]` | Preview removal of eligible local iCloud downloads. |
 | `project clean SLUG --output [--group NAME ... or --reviewed]` | Preview moving approved disposable output to Trash. |
@@ -238,3 +239,39 @@ Run `project recovery --all` on each Mac. It checks the projects visible one lev
 Terminal output summarizes exceptions. JSON adds `local`, `files_checked` and `uploaded` per project. `checked` means the implemented checks found no warnings for a local workspace. `available` means the same for a shared definition without a local parent. `review` indicates warnings, `unknown` indicates incomplete evidence and `blocked` indicates an error. Inspect findings even on exit 0. A successfully uploaded file may still be deleted everywhere by sync. These checks cannot discover missing projects, deleted files, omitted credentials or unsaved service state. Keep independent backups and test restoration separately.
 
 Use `shared/private/` only when the provider, sharing permissions and account recovery arrangements are appropriate for the files. Its name conveys no access control. Keep file credentials together there, directly under that directory. Keep passwords in Keychain. Keep all of `private/` outside cleanup and ordinary content inspection. Add short, value-free recovery steps in `shared/AGENTS.md` when needed. No manifest extensions, credential registry or automatic imports are required.
+
+## 11. Portfolio review
+
+Run `project portfolio --json` on the source Mac. Keep the receipt private. On
+the receiving Mac run `project portfolio --against RECEIPT --json`. A trusted
+transport can stream the first result into `--against -`. Inspect both exit
+codes, timestamps and findings. A peer receipt cannot select local files,
+servers or commands. The same 1 MiB limit as verify applies.
+
+- The recovery checks run once. Use `--offline` to omit live Git queries.
+  No checkout is fetched or switched. The Git summary compares each HEAD
+  with the declared starting tip. Counts require local history. An absent
+  tip object or shallow history can leave the relationship unknown. An
+  identical tree can have a different history. Review side branches separately.
+- `comparison` covers SHA-256 of the guide and manifest, a combined digest of
+  visible regular-file relative names and lengths, required HEADs, and optional
+  HEADs present on both Macs. A match can coexist with dirty worktrees and
+  recovery warnings. Other files can have equal sizes and different content.
+  Use verify for selected documents and independent hashes for migrations.
+  Review unreadable files, links and opaque packages separately. Package upload
+  status covers the boundary only. Private contents stay unopened. Cloud issues
+  include paths for ordinary docs only. Keep receipts private.
+- On the service host, repeat `--runtime demo=demo/service` or
+  `--runtime demo=service-folder` to check for an expected local directory
+  under the home folder. This presence check never starts a service,
+  changes the manifest or suppresses warnings.
+- `space` separates eligible downloads from additional asset estimates under a
+  hypothetical on-demand policy. The latter includes fresh structural and
+  provider checks. Review pinned files, active readers and incomplete scans.
+  Output hints cover media, code, symbols, patches, archives and literal
+  references in selected tracked text. They miss computed paths, external jobs
+  and open files. Even an unflagged folder needs a known regeneration path.
+  The report creates no plan, removes no downloads and grants no cleanup.
+- The Time Machine result reports only whether a destination is configured.
+  Verify recent backups and test a restore separately. Include downloaded
+  project material and consistent exports of service state in that check.

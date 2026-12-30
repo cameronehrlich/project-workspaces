@@ -6,6 +6,7 @@ import stat
 import subprocess
 from argparse import Namespace
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 from pathlib import Path
 
@@ -153,7 +154,7 @@ def link_ok(p, roots):
     return any(target.is_relative_to(root) for root in roots)
 
 
-def shared_files(base, counts):
+def shared_files(base, counts, packages=None):
     """Inventory names and metadata. Never follow links or enter opaque packages."""
     files = []
 
@@ -171,6 +172,12 @@ def shared_files(base, counts):
                     counts["synced_git"] += 1
                 elif dataless(info) or p.suffix.lower() in PACKAGES or p.is_mount():
                     counts["unmeasured"] += 1
+                    if (
+                        packages is not None
+                        and p.suffix.lower() in PACKAGES
+                        and not p.is_mount()
+                    ):
+                        packages.append((p, stamp(info)))
                 else:
                     visit(p)
             elif stat.S_ISREG(info.st_mode):
@@ -214,14 +221,14 @@ HINTS = {
 }
 
 
-def examine(root, slug, args, report, remotes, files, local_present):
+def examine(root, slug, report, files, local_present, packages=None):
     shared = root / slug
     local = Path.home().resolve() / slug
     identity(shared)
     if dataless(shared.lstat()):
         raise Problem("offline_directory", "Make the shared folder available first.")
     counts = Counter()
-    files.extend(shared_files(shared, counts))
+    files.extend(shared_files(shared, counts, packages))
     for code, n in counts.items():
         report.find(code, f"{n} {HINTS[code]}", slug, "shared", "warning")
     offline = set()
@@ -266,17 +273,10 @@ def examine(root, slug, args, report, remotes, files, local_present):
             slug,
             severity="warning",
         )
-    for key, spec in project.repositories.items():
-        if spec.optional and not heads.get(key):
-            continue
-        if spec.repo not in remotes:
-            remotes[spec.repo] = None if args.offline else remote_refs(spec.repo)
-        check_repository(
-            local / key, spec, heads.get(key), remotes[spec.repo], report, slug
-        )
+    return project, heads
 
 
-def recovery(root, args, report):
+def recovery(root, args, report, *, observe=None):
     if args.all:
         slugs = [
             p.name
@@ -285,21 +285,36 @@ def recovery(root, args, report):
         ]
     else:
         slugs = [args.slug]
-    remotes = {}
+    required = {}
     groups = []
+    packages = {}
     for slug in slugs:
         sub = Report("recovery")
         files = []
         local_present = False
+        inspected = None
         try:
             check_slug(slug)
             local_present = inspect(Path.home() / slug) is not None
-            examine(root, slug, args, sub, remotes, files, local_present)
+            packages[slug] = [] if observe is not None else None
+            inspected = examine(root, slug, sub, files, local_present, packages[slug])
+            if inspected:
+                project, heads = inspected
+                for key, spec in project.repositories.items():
+                    if not spec.optional or heads.get(key):
+                        required[spec.repo] = None
         except (Problem, OSError) as exc:
             sub.error(exc, slug)
-        groups.append((slug, sub, files, local_present))
+        groups.append((slug, sub, files, local_present, inspected))
+    # Only validated repository names reach this bounded, read-only batch.
+    remotes = required
+    if required and not args.offline:
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            remotes = dict(zip(required, pool.map(remote_refs, required), strict=True))
     # One native run for the whole portfolio. Do not use cleanup previews.
-    batch = [item for _, _, files, _ in groups for item in files]
+    batch = [
+        item for s, _, files, _, _ in groups for item in files + (packages.get(s) or [])
+    ]
     states = (
         storage_ops.apple(batch, uploads=True)
         if batch and root == default_root()
@@ -308,10 +323,30 @@ def recovery(root, args, report):
     if len(states) != len(batch):
         states = ["unknown"] * len(batch)
     pos = 0
-    for slug, sub, files, local_present in groups:
+    for slug, sub, files, local_present, inspected in groups:
+        if inspected:
+            project, heads = inspected
+            for key, spec in project.repositories.items():
+                if spec.optional and not heads.get(key):
+                    continue
+                try:
+                    check_repository(
+                        Path.home().resolve() / slug / key,
+                        spec,
+                        heads.get(key),
+                        remotes[spec.repo],
+                        sub,
+                        slug,
+                    )
+                except (Problem, OSError) as exc:
+                    sub.error(exc, slug, key)
         size = len(files)
-        cloud = Counter(states[pos : pos + size])
+        results = states[pos : pos + size]
+        cloud = Counter(results)
         pos += size
+        package_rows = packages.get(slug) or []
+        package_states = states[pos : pos + len(package_rows)]
+        pos += len(package_rows)
         for code, description in (
             ("conflict", "iCloud conflicts"),
             ("error", "iCloud errors"),
@@ -358,6 +393,16 @@ def recovery(root, args, report):
             }
         )
         report.findings.extend(sub.findings)
+        if observe is not None:
+            observe(
+                report.projects[-1],
+                inspected,
+                remotes,
+                files,
+                results,
+                package_rows,
+                package_states,
+            )
 
 
 def show_recovery(report):

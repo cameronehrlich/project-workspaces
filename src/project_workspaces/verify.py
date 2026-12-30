@@ -65,7 +65,7 @@ def selections(files):
     return names
 
 
-def receipt(source, command, slug):
+def receipt(source, command, slug=None):
     """Read bounded JSON from an explicit local file or a trusted transport."""
     try:
         if source == "-":
@@ -84,8 +84,11 @@ def receipt(source, command, slug):
                 and data["schema_version"] == 1
                 and data.get("command") == command
                 and isinstance(data.get("projects"), list)
-                and len(data["projects"]) == 1
             ):
+                if command == "portfolio" and slug is None:
+                    return data["projects"]
+                if len(data["projects"]) != 1:
+                    raise ValueError
                 item = data["projects"][0]
                 if isinstance(item, dict) and item.get("slug") == slug:
                     return item

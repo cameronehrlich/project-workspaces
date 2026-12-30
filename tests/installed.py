@@ -97,6 +97,12 @@ def verify(binary, expected):
         assert recovery["projects"][0]["status"] == "unknown"
         assert "upload_unknown" in {f["code"] for f in recovery["findings"]}
         assert not recovery["actions"]
+        snapshot = run("portfolio", "--offline", "--json")
+        assert not snapshot["actions"]
+        peer = home / "portfolio.json"
+        peer.write_text(json.dumps(snapshot))
+        compared = run("portfolio", "--offline", "--against", peer, "--json")
+        assert compared["projects"][0]["comparison"] == "matched"
         evidence = home / "reference.json"
         evidence.write_text(json.dumps(run("verify", "demo", "--json")))
         assert (

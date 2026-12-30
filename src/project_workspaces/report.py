@@ -40,6 +40,11 @@ class Report:
         if machine:
             print(json.dumps(asdict(self)))
             return
+        if self.command == "portfolio" and self.projects:
+            from .portfolio import show_portfolio
+
+            show_portfolio(self)
+            return
         if self.command == "recovery" and self.projects:
             from .recovery import show_recovery
 

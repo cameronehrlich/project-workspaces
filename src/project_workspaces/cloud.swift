@@ -63,7 +63,10 @@ func uploadState(_ item: Item) throws -> String {
     url.resolvingSymlinksInPath().path == item.path else { return "unknown" }
   let v = try url.resourceValues(forKeys: keys)
   var s = stat()
-  guard lstat(item.path, &s) == 0, s.st_mode & S_IFMT == S_IFREG,
+  // A directory supplied for upload inspection is an opaque package boundary.
+  // This does not allow directories in the separate eviction check.
+  guard lstat(item.path, &s) == 0,
+    (s.st_mode & S_IFMT == S_IFREG || s.st_mode & S_IFMT == S_IFDIR),
     s.st_dev == item.device, s.st_ino == item.inode, s.st_size == item.size,
     ns(s.st_mtimespec) == item.modified, ns(s.st_ctimespec) == item.changed,
     v.isUbiquitousItem == true else { return "unknown" }

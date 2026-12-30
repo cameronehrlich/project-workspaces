@@ -71,6 +71,11 @@ Run `project recovery --all` on each Mac or `project recovery paper-plane` for o
 
 Use a synced Keychain for keys and passwords. On a trusted personal drive, approved file credentials can live together in `shared/private/`. Keep `output/` disposable. [Review restore limits and the replacement Mac steps](GUIDE.md#recover-on-a-replacement-mac).
 
+For a multi-project review, run `project portfolio` on each Mac. Use
+[`--against` with a second Mac's receipt](SPEC.md#11-portfolio-review) to compare
+guides, manifests, file inventories and Git revisions. The report separates
+download estimates from local output that needs a regeneration check.
+
 ## Review storage on this Mac
 
 Start with `project storage --all` and use `project storage paper-plane` for details. Existing projects use safe defaults. No schedule or manifest edit is required.

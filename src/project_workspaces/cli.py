@@ -47,6 +47,7 @@ def parser():
         ("audit", "Inventory a local project before or after adoption."),
         ("verify", "Capture files and commits or compare with another Mac."),
         ("report", "Summarize migration evidence and recovery notes."),
+        ("portfolio", "Review all projects and optionally compare a second Mac."),
         (
             "recovery",
             "Check restore risks and live remote branches without making changes.",
@@ -69,7 +70,7 @@ def parser():
             scope.add_argument(
                 "--all", action="store_true", help="List every shared project."
             )
-        elif name != "list":
+        elif name not in ("list", "portfolio"):
             command.add_argument("slug")
         json_help = "Print one JSON object."
         if name in ("init", "add", "setup"):
@@ -81,7 +82,20 @@ def parser():
             )
             json_help += " Use --dry-run for a preview."
         command.add_argument("--json", action="store_true", help=json_help)
-        if name == "recovery":
+        if name == "portfolio":
+            command.add_argument(
+                "--against",
+                metavar="RECEIPT",
+                help="Peer portfolio JSON file or - for stdin.",
+            )
+            command.add_argument(
+                "--runtime",
+                action="append",
+                default=[],
+                metavar="SLUG=FOLDER",
+                help="Label a known runtime under this home. Repeat as needed.",
+            )
+        if name in ("recovery", "portfolio"):
             command.add_argument(
                 "--offline",
                 action="store_true",
@@ -233,6 +247,7 @@ def main(argv=None):
                 "audit",
                 "verify",
                 "report",
+                "portfolio",
                 "recovery",
                 "storage",
                 "clean",
@@ -260,6 +275,10 @@ def main(argv=None):
             from .storage import storage
 
             storage(shared_root(), args, report)
+        elif args.command == "portfolio":
+            from .portfolio import portfolio
+
+            portfolio(shared_root(), args, report)
         elif args.command == "recovery":
             from .recovery import recovery
 
