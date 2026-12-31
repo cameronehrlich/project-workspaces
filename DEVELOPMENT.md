@@ -32,6 +32,10 @@ The installation check uses an empty working directory, no source imports, no Gi
 
 Run `PYTHONPATH=src python3.14 -m unittest discover -s tests -p test_recovery.py` to exercise isolated Git repositories, mocked GitHub and GitLab tips, provider errors, private filename redaction and cloud-only definitions. The installed check exercises `recovery --all --offline` against an alternate root. Verify native iCloud metadata and live Git host access separately on each authorized Mac. Do not seed real credentials or run cleanup as part of verification.
 
+### Portfolio checks
+
+Run `PYTHONPATH=src python3.14 -B -m unittest discover -s tests -p 'test_portfolio*.py'` for the isolated two-capture, Git, provider, output and backup tests. The installed check also compares two offline captures. For a live handoff, run the same version on both Macs and inspect both exit codes. Retain the source result when a comparison needs investigation. Recheck manifest or guide changes with two fresh captures. An unverified peer layout must stay visible even if the guide is available.
+
 ## Update the Homebrew formula
 
 This repository is also the tap. Commit and publish the tested source first. Use its full commit ID in the archive URL in `Formula/project-workspaces.rb`. Download the archive with `curl -fL`, verify it against the expected source, and compute its checksum with `shasum -a 256`. Set the version to match `pyproject.toml` and update the checksum. Publishing the formula in a second commit keeps the archive independent of the formula that references it.
